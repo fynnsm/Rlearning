@@ -79,6 +79,30 @@
       "text": "Ein Streaming-Dienst will wissen, ob die gewählte Abo-Stufe (Basic, Standard, Premium) mit der Altersgruppe (unter 30, 30–50, über 50) zusammenhängt.",
       "answer": "chiind",
       "explanation": "Zwei kategoriale Merkmale, Frage nach Unabhängigkeit: Chi²-Unabhängigkeitstest auf der Kreuztabelle."
+    },
+    {
+      "id": "wt-reifen",
+      "text": "Bei 10 Autos wird links ein Reifen der Marke A und rechts einer der Marke B montiert. Nach 20'000 km misst man die Profiltiefe. Nützen sich die Marken unterschiedlich ab?",
+      "answer": "tpaired",
+      "explanation": "Beide Reifen laufen am selben Auto. Die Messungen gehören paarweise zusammen: gepaarter t-Test auf die Differenzen."
+    },
+    {
+      "id": "wt-reflex",
+      "text": "Zwölf Neugeborene werden zufällig auf zwei Gruppen verteilt. Eine Gruppe übt den Gehreflex, die andere nicht. Man vergleicht das Alter, in dem die Kinder laufen lernen.",
+      "answer": "tunpaired",
+      "explanation": "Zwei verschiedene Gruppen von Kindern, metrische Zielgrösse (Alter in Monaten): ungepaarter t-Test."
+    },
+    {
+      "id": "wt-zahlung",
+      "text": "Laut Branchenverband zahlen 50 % mit Karte, 35 % mit Twint und 15 % bar. Ein Laden zählt bei 200 Einkäufen die Zahlungsarten und will wissen, ob seine Kundschaft anders zahlt.",
+      "answer": "chifit",
+      "explanation": "Eine kategoriale Variable mit drei Ausprägungen wird mit vorgegebenen Anteilen verglichen: Chi²-Anpassungstest mit chisq.test(beob, p = c(0.5, 0.35, 0.15))."
+    },
+    {
+      "id": "wt-marke",
+      "text": "In Stadt A kennen 60 von 100 Befragten eine Marke, in Stadt B 55 von 100. Unterscheidet sich der Bekanntheitsgrad zwischen den Städten?",
+      "answer": "chiind",
+      "explanation": "Zwei Anteile aus zwei Gruppen ergeben eine 2×2-Tafel (Stadt × kennt ja/nein): Chi²-Unabhängigkeitstest, gleichwertig mit prop.test(c(60, 55), c(100, 100))."
     }
   ]
 }
