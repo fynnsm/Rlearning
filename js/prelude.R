@@ -247,7 +247,15 @@ library <- function(package, ...) {
   a <- tryCatch(eval(parse(text = expr), envir = eu), error = function(e) NULL)
   if (is.null(a)) return(list(ok = FALSE, msg = "Dein Code liefert noch kein passendes Ergebnis."))
   strip <- function(v) if (is.numeric(v) || is.logical(v)) as.numeric(unname(unclass(v))) else v
-  ok <- isTRUE(all.equal(strip(a), strip(b), tolerance = tol, check.attributes = FALSE))
+  same <- function(x, y) {
+    # Zahlen relativ vergleichen, damit sehr kleine Werte (z. B. p-Werte nahe 0) nicht mit 0 verwechselt werden
+    if (is.numeric(x) && is.numeric(y) && length(x) == length(y) && !anyNA(x) && !anyNA(y) &&
+        is.null(dim(x)) == is.null(dim(y))) {
+      return(all(abs(x - y) <= tol * pmax(abs(y), .Machine$double.xmin)))
+    }
+    isTRUE(all.equal(x, y, tolerance = tol, check.attributes = FALSE))
+  }
+  ok <- same(strip(a), strip(b))
   list(ok = ok, msg = if (ok) "Richtig!" else paste0("Noch nicht. Dein Ergebnis:\n", show(a)))
 }
 
