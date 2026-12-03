@@ -230,7 +230,7 @@ async function pageHome() {
       <div class="hero">
         <div class="hero-text">
           <h1>R lernen für Data Analytics</h1>
-          <p>Theorie, Beispiele und Übungen zu allen sieben Blöcken des Kurses. Der R-Code läuft direkt hier im Browser, ohne Installation.</p>
+          <p>Theorie, Beispiele und Übungen zu allen sieben Blöcken des Kurses, mit einem Einstieg in die R-Grundlagen. Der R-Code läuft direkt hier im Browser, ohne Installation.</p>
           <div class="hero-actions">
             ${due ? `<a class="btn primary" href="#/wiederholen">${due} Aufgabe${due > 1 ? 'n' : ''} wiederholen</a>` : ''}
             <a class="btn ${due ? 'glass' : 'primary'}" href="#/welcher-test">Welcher Test passt?</a>
@@ -249,7 +249,7 @@ async function pageHome() {
     const exs = all.filter((e) => e.block === b.id);
     const solved = exs.filter((e) => progress.isSolved(e.id)).length;
     const pct = exs.length ? Math.round((solved / exs.length) * 100) : 0;
-    const date = new Date(b.date).toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' });
+    const date = b.date ? new Date(b.date).toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' }) : b.label || '';
     const card = h(`
       <a class="card block-card ${b.ready ? '' : 'soon'}" data-block="${b.id}" ${b.ready ? `href="#/block/${b.id}"` : 'aria-disabled="true"'}>
         <div class="block-head">
@@ -407,7 +407,7 @@ async function pageCheatsheet() {
   sheet.forEach((g) => {
     wrap.appendChild(h(`
       <div class="card sheet-group">
-        <h2>${g.block ? `Block ${g.block}: ` : ''}${esc(g.title)}</h2>
+        <h2>${g.block != null ? `Block ${g.block}: ` : ''}${esc(g.title)}</h2>
         <table>${g.items.map(([code, desc]) => `<tr><td><code>${esc(code)}</code></td><td>${esc(desc)}</td></tr>`).join('')}</table>
       </div>`));
   });

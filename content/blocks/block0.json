@@ -1,0 +1,600 @@
+{
+  "id": 0,
+  "title": "R-Grundlagen",
+  "intro": "Bevor es mit Statistik losgeht, lernst du hier das Handwerk: **R als Taschenrechner**, **Variablen** und **Vektoren**, **Datentypen** und **Faktoren**, **Data Frames** und wie man sie anschaut, **Pakete** und das **Einlesen von Excel-Daten**. Dazu die **typischen Fehlermeldungen** aus dem Vorbereitungsauftrag 1, damit sie dich in RStudio nicht aufhalten.",
+  "goals": [
+    "R als Taschenrechner nutzen und Funktionen mit Argumenten aufrufen",
+    "Werte mit `<-` in Variablen speichern und Vektoren mit `c()` erzeugen",
+    "Elemente aus Vektoren mit `[ ]` auswählen, auch mit Bedingungen",
+    "Datentypen unterscheiden, fehlende Werte (`NA`) erkennen und Kategorien als `factor` speichern",
+    "Data Frames anlegen und mit `$` und `[Zeilen, Spalten]` Spalten, Zeilen und Zellen auswählen",
+    "Einen Datensatz mit `str()`, `head()` und `summary()` kennenlernen",
+    "Den Unterschied zwischen `install.packages()` und `library()` erklären und Excel-Daten mit `read_xlsx()` einlesen",
+    "Die typischen Fehlermeldungen verstehen und beheben"
+  ],
+  "theory": [
+    {
+      "title": "1. R als Taschenrechner",
+      "body": "Am Anfang ist R einfach ein sehr guter Taschenrechner. Du tippst eine Rechnung ein, R antwortet mit dem Resultat. Das `[1]` vor der Antwort heisst nur: «hier beginnt das erste Element».\n\n- Grundrechenarten: `+`, `-`, `*`, `/`, Potenz mit `^` (also `2^10`)\n- Es gilt Punkt vor Strich, Klammern `( )` wie in der Mathematik\n- **Dezimalpunkt, nicht Komma:** `3.5` ist eine Zahl, `3,5` gibt einen Fehler oder (in `c()`) zwei Zahlen\n- `#` leitet einen **Kommentar** ein. Alles danach auf dieser Zeile ignoriert R.\n\n**Funktionen** haben einen Namen und runde Klammern: `sqrt(16)`, `round(3.14159, 2)`, `exp(1)`, `log(100)`. Was in den Klammern steht, sind die **Argumente**, getrennt durch Kommas. Argumente kann man auch beim Namen nennen: `round(3.14159, digits = 2)`.\n\n**Hilfe:** `?round` öffnet in RStudio die Hilfeseite einer Funktion. Unten bei «Examples» findest du fast immer Beispiele zum Kopieren.\n\n**In RStudio:** Code schreibst du ins **Script** (oben links) und führst die aktuelle Zeile mit **Ctrl + Enter** (macOS: Cmd + Enter) aus. Die **Console** (unten links) ist der Notizzettel. Hier im Browser gilt dasselbe Tastenkürzel.",
+      "code": "2 + 3 * 4          # Punkt vor Strich: 14\n(2 + 3) * 4        # 20\n2^10               # Potenz\nsqrt(144)          # Wurzel\n22 / 7\nround(22 / 7, 3)   # auf 3 Stellen runden\nround(22 / 7, digits = 1)"
+    },
+    {
+      "title": "2. Variablen mit <-",
+      "body": "Mit dem Pfeil `<-` speicherst du einen Wert unter einem Namen. In RStudio erzeugt **Alt + -** (macOS: Option + -) den Pfeil. Danach erscheint die Variable rechts oben im **Environment**.\n\n- `preis <- 49.9` speichert, gibt aber nichts aus. Um den Wert zu sehen, tippst du den Namen: `preis`\n- Mit Variablen rechnet man wie mit Zahlen: `preis * 3`\n- Wer erneut zuweist, **überschreibt** den alten Wert ohne Warnung\n- Texte stehen in Anführungszeichen: `name <- \"Anna\"`\n\n**Namen:** erlaubt sind Buchstaben, Ziffern, `.` und `_`, aber nicht am Anfang eine Ziffer und keine Leerzeichen. R unterscheidet **Gross- und Kleinschreibung**: `Preis` und `preis` sind zwei verschiedene Variablen.\n\n**Achtung, drei ähnliche Zeichen:**\n\n- `x <- 5` weist zu (speichern)\n- `x == 5` vergleicht (ergibt `TRUE` oder `FALSE`)\n- `=` brauchst du für Argumente in Funktionen, z.B. `round(x, digits = 2)`",
+      "code": "preis <- 49.9\nmenge <- 3\ntotal <- preis * menge\ntotal\n\nname <- \"Anna\"\nname\n\npreis == 49.9      # Vergleich, keine Zuweisung\npreis <- 39.9      # überschreibt den alten Wert\npreis * menge"
+    },
+    {
+      "title": "3. Vektoren mit c()",
+      "body": "Ein **Vektor** ist eine Folge von Werten **desselben Typs**. Er ist die wichtigste Datenstruktur in R: auch jede Spalte einer Datentabelle ist ein Vektor. Du erzeugst ihn mit `c()` (für «combine»).\n\n- `1:10` erzeugt die Zahlen 1 bis 10, `seq(0, 100, by = 10)` eine Folge in Zehnerschritten, `rep(\"ja\", 3)` wiederholt einen Wert\n- **Rechnungen wirken auf jedes Element:** `umsatz * 1.081` rechnet die MwSt. für alle Werte auf einmal dazu\n- **Zusammenfassungen** machen aus dem Vektor eine Zahl: `length()`, `sum()`, `mean()`, `median()`, `sd()`, `min()`, `max()`, `range()`\n- `sort(x)` sortiert, `rev(x)` kehrt die Reihenfolge um\n\nDas ist der grosse Unterschied zu Excel: Dort ziehst du `SUMME()` über einen markierten Bereich. In R nennst du den Vektor, der Bereich ist implizit.",
+      "code": "umsatz <- c(120, 95, 143, 88, 110)\nlength(umsatz)\nsum(umsatz)\nmean(umsatz)\numsatz * 1.081      # jedes Element mal 1.081\nrange(umsatz)       # kleinster und grösster Wert\nsort(umsatz)\n\n1:10\nseq(0, 100, by = 10)\nrep(\"ja\", 3)"
+    },
+    {
+      "title": "4. Elemente auswählen mit [ ]",
+      "body": "Mit **eckigen Klammern** holst du einzelne Elemente aus einem Vektor. Die Zählung beginnt bei **1** (nicht bei 0 wie in vielen Programmiersprachen).\n\n- `x[1]` erstes Element, `x[length(x)]` letztes\n- `x[c(1, 3)]` erstes und drittes, `x[2:4]` zweites bis viertes\n- `x[-2]` **alle ausser** dem zweiten (Minus heisst weglassen)\n\n**Auswahl mit einer Bedingung.** Ein Vergleich wie `x > 100` liefert für jedes Element `TRUE` oder `FALSE`, also einen **logischen Vektor**. Steckt man ihn in die eckigen Klammern, bleiben nur die Elemente mit `TRUE` übrig:\n\n- `x[x > 100]` alle Werte über 100\n- `sum(x > 100)` **wie viele** Werte über 100 liegen (TRUE zählt als 1, FALSE als 0)\n- `mean(x > 100)` **welcher Anteil** über 100 liegt\n\nVergleiche: `==` gleich, `!=` ungleich, `<`, `<=`, `>`, `>=`. Bedingungen verknüpfen: `&` (und), `|` (oder).",
+      "code": "umsatz <- c(120, 95, 143, 88, 110)\numsatz[1]\numsatz[c(1, 3)]\numsatz[-2]              # alle ausser dem zweiten\n\numsatz > 100            # TRUE / FALSE je Element\numsatz[umsatz > 100]    # nur die Werte über 100\nsum(umsatz > 100)       # wie viele?\nmean(umsatz > 100)      # welcher Anteil?\numsatz[umsatz > 90 & umsatz < 120]"
+    },
+    {
+      "title": "5. Datentypen und fehlende Werte",
+      "body": "Jeder Vektor hat einen **Typ**. `class(x)` sagt dir welchen:\n\n| Typ | Beispiel | wofür |\n|---|---|---|\n| `numeric` | `c(1.5, 2, 3)` | Messwerte, Beträge, Anzahlen |\n| `character` | `c(\"KMU\", \"Privat\")` | Texte, Namen |\n| `logical` | `c(TRUE, FALSE)` | Ja/Nein, Resultate von Vergleichen |\n| `factor` | siehe nächste Karte | Kategorien |\n\nWeil ein Vektor nur **einen** Typ haben kann, wandelt R gemischte Werte um: `c(1, \"zwei\", 3)` wird zu lauter Texten. Dann rechnet `mean()` nicht mehr. Umwandeln kannst du mit `as.numeric()`, `as.character()`.\n\n**Fehlende Werte** heissen in R `NA` (not available). Sobald ein `NA` im Spiel ist, liefern `mean()`, `sum()` usw. ebenfalls `NA`, denn das Resultat ist unbekannt. Mit `na.rm = TRUE` lässt R die fehlenden Werte weg. `is.na(x)` zeigt, wo sie stecken, `sum(is.na(x))` zählt sie.",
+      "code": "class(3.5)\nclass(\"Anna\")\nclass(TRUE)\n\ngemischt <- c(1, \"zwei\", 3)\ngemischt              # alles Texte, erkennbar an den Anführungszeichen\nclass(gemischt)\n\nx <- c(4, NA, 7, 9)\nmean(x)               # NA\nmean(x, na.rm = TRUE) # ohne den fehlenden Wert\nsum(is.na(x))         # Anzahl fehlender Werte"
+    },
+    {
+      "title": "6. Faktoren: Kategorien und Skalen",
+      "body": "Ein **Faktor** (`factor`) ist der R-Typ für **kategoriale Variablen**. Er speichert, welche Kategorien (**Levels**) es gibt und in welcher Reihenfolge.\n\n- `factor(x)` macht aus einem Textvektor einen Faktor. Die Levels sind dann alphabetisch sortiert.\n- `factor(x, levels = c(\"S\", \"M\", \"L\", \"XL\"))` legt die Reihenfolge selbst fest, wichtig für Tabellen und Grafiken\n- `levels(f)` zeigt die Kategorien, `table(f)` zählt sie in dieser Reihenfolge\n- `summary()` eines Faktors zählt die Kategorien, statt Mittelwerte zu rechnen\n\n**Bezug zu den Skalen aus Kapitel 2:**\n\n- **nominal** (Branche, Region): `factor()`\n- **ordinal** (T-Shirt-Grösse, Zufriedenheit 1 bis 5 Sterne): `factor(..., ordered = TRUE)`. Dann sind Vergleiche wie `groesse > \"M\"` möglich.\n- **metrisch** (Umsatz, Ladezeit): `numeric`\n\n**Stolperfalle:** Eine Postleitzahl ist zwar eine Zahl, aber nominal. Eine «durchschnittliche PLZ» ist sinnlos. Speichere sie deshalb als Text oder Faktor.",
+      "code": "groesse <- c(\"M\", \"L\", \"S\", \"M\", \"XL\", \"S\", \"S\")\ntable(groesse)                 # alphabetisch: L M S XL\n\ngroesse <- factor(groesse, levels = c(\"S\", \"M\", \"L\", \"XL\"), ordered = TRUE)\nlevels(groesse)\ntable(groesse)                 # jetzt in der richtigen Reihenfolge\ngroesse > \"M\"                  # nur bei ordinalen Faktoren möglich\nsummary(groesse)"
+    },
+    {
+      "title": "7. Data Frames: Datentabellen",
+      "body": "Ein **Data Frame** ist die Datentabelle in R: **Zeilen sind Beobachtungen** (z.B. Kunden), **Spalten sind Variablen** (z.B. Umsatz). Das ist der **analytische Datensatz (ADS)** aus dem Buch. Jede Spalte ist ein Vektor, alle Spalten sind gleich lang.\n\n**Selektion mit `[Zeilen, Spalten]`:** vor dem Komma steht, welche Zeilen, nach dem Komma, welche Spalten. Leer lassen heisst «alle».\n\n- Spalte: `kunden$umsatz`, gleichwertig `kunden[, \"umsatz\"]` oder `kunden[[\"umsatz\"]]`\n- Zeile: `kunden[2, ]` (zweite Zeile, alle Spalten)\n- Zelle: `kunden[2, \"umsatz\"]`\n- Mehrere Spalten: `kunden[, c(\"name\", \"umsatz\")]`\n- **Zeilen filtern:** `kunden[kunden$segment == \"KMU\", ]` (Bedingung **vor** dem Komma, Komma nicht vergessen!)\n\n**Neue Spalte:** `kunden$umsatz_eur <- kunden$umsatz * 0.94`. Für eine Kategorie aus einer Bedingung gibt es `ifelse(bedingung, \"ja\", \"nein\")`, das R-Gegenstück zu WENN() in Excel.",
+      "code": "kunden <- data.frame(\n  name    = c(\"Müller\", \"Schmid\", \"Keller\", \"Huber\"),\n  umsatz  = c(1200, 850, 2100, 640),\n  segment = c(\"KMU\", \"Privat\", \"KMU\", \"Privat\")\n)\nkunden\n\nkunden$umsatz\nmean(kunden$umsatz)\nkunden[2, ]                      # zweite Zeile\nkunden[2, \"umsatz\"]              # eine Zelle\nkunden[kunden$segment == \"KMU\", ]  # nur KMU\nkunden[kunden$umsatz > 1000, c(\"name\", \"umsatz\")]\n\nkunden$gross <- ifelse(kunden$umsatz > 1000, \"ja\", \"nein\")\nkunden"
+    },
+    {
+      "title": "8. Einen Datensatz kennenlernen",
+      "body": "Bevor du rechnest, verschaffst du dir einen Überblick. Diese Funktionen brauchst du bei **jedem** neuen Datensatz:\n\n- `str(d)`: **Struktur.** Anzahl Beobachtungen (`obs.`) und Variablen, dazu für jede Variable den Typ (`num`, `int`, `chr`, `Factor`) und die ersten Werte\n- `head(d)`: die ersten 6 Zeilen (`head(d, 10)` für 10), `tail(d)` die letzten\n- `summary(d)`: Kennzahlen je Spalte. Bei Zahlen Min, Quartile, Median, Mittelwert, Max und die Anzahl fehlender Werte (`NA's` oder `NAs`). Bei Faktoren die Häufigkeiten, bei Texten nur die Länge\n- `nrow(d)`, `ncol(d)`, `dim(d)`: Anzahl Zeilen, Spalten, beides\n- `names(d)`: die Variablennamen\n\n**Typen in `str()`:** `num` sind Dezimalzahlen, `int` ganze Zahlen (beides metrisch), `chr` sind Texte, `Factor w/ 4 levels` ist eine kategoriale Variable mit 4 Kategorien.\n\nDer Datensatz `us` (Übung 2.7.3) enthält Kennzahlen zu den 50 US-Staaten von 1977: Bevölkerung (in 1000), Einkommen pro Kopf (USD), Analphabetismus (%), Lebenserwartung, Mordrate, Maturitätsquote (%), Frosttage und Fläche (Quadratmeilen).",
+      "code": "us <- read_xlsx(\"us.xlsx\")    # im Browser: eingebauter Datensatz\nstr(us)\nhead(us)\ndim(us)\nnames(us)\nsummary(us$income)\nsummary(us$region)            # Faktor: Häufigkeiten"
+    },
+    {
+      "title": "9. Pakete: install.packages() und library()",
+      "body": "**Pakete** sind Erweiterungen von R. Im Kurs brauchst du zwei: **readxl** zum Einlesen von Excel-Dateien und **DescTools**, das Begleitpaket zum Kurs.\n\n| | wann | wie oft |\n|---|---|---|\n| `install.packages(\"readxl\")` | lädt das Paket aus dem Internet auf deinen Computer | **einmal pro Computer** (und nach einem R-Update) |\n| `library(readxl)` | macht die Funktionen in der aktuellen Sitzung verfügbar | **in jeder neuen R-Sitzung**, also oben in jedes Script |\n\nMerkhilfe: `install.packages()` ist wie eine App aus dem App Store installieren, `library()` ist die App öffnen.\n\n- Bei `install.packages()` braucht es **Anführungszeichen** um den Namen, bei `library()` nicht.\n- Mehrere auf einmal: `install.packages(c(\"readxl\", \"DescTools\"))`\n- Ohne `library()` geht es mit `paket::funktion()`, z.B. `readxl::read_xlsx(\"datei.xlsx\")`.\n\n**Im Browser** musst du nichts installieren. `install.packages()` und `library(readxl)` geben hier nur einen Hinweis aus. DescTools läuft im Browser nicht, die im Kurs benötigten Funktionen (`Freq`, `MeanCI`, `CramerV` …) sind als Nachbauten schon geladen.",
+      "code": "install.packages(c(\"readxl\", \"DescTools\"))   # in RStudio: einmal pro Computer\nlibrary(readxl)                              # in RStudio: in jeder Sitzung\nlibrary(DescTools)\n\n# Funktion ohne library() aufrufen\nstats::median(c(3, 9, 4))"
+    },
+    {
+      "title": "10. Daten einlesen mit read_xlsx()",
+      "body": "In RStudio liest du Excel-Dateien mit `read_xlsx()` aus dem Paket readxl:\n\n```\nlibrary(readxl)\nd <- as.data.frame(read_xlsx(\"C:/HWZ/DataAnalytics/us.xlsx\"))\n```\n\n- Der **Pfad** steht in Anführungszeichen und braucht **normale Schrägstriche** `/` (auch unter Windows), oder doppelte `\\\\`.\n- Liegt die Datei im **Arbeitsverzeichnis**, genügt der Dateiname. `getwd()` zeigt das Arbeitsverzeichnis. In RStudio setzt du es über Session → Set Working Directory. Lege den Kursordner **lokal** an, nicht in OneDrive oder iCloud.\n- `read_xlsx()` liefert ein **Tibble**, eine moderne Variante des Data Frames, die sich bei der Selektion etwas anders verhält. `as.data.frame()` macht daraus einen gewöhnlichen Data Frame, wie du ihn hier kennengelernt hast.\n- `sheet = 2` liest das zweite Tabellenblatt.\n\n**Daten aus dem Buch.** `read_xlsx()` kann keine Internetadresse lesen. Der Vorbereitungsauftrag definiert deshalb die Hilfsfunktion `ladeBuchdaten()`. Sie lädt die Datei mit `download.file(..., mode = \"wb\")` in einen temporären Ordner und liest sie dann ein. `mode = \"wb\"` (binär) ist unter Windows nötig, sonst kommt die Excel-Datei beschädigt an.\n\n**Im Browser** gibt es keinen Dateizugriff und keinen Download. `read_xlsx()` und `ladeBuchdaten()` liefern hier nachgebaute Datensätze: `us.xlsx` (echte Werte aus R), `pizza.xlsx`, `kisten.xlsx` und `werbemix.xlsx` (Spalten wie im Buch, Werte künstlich).",
+      "code": "# So sieht die Hilfsfunktion in RStudio aus (hier nur zum Lesen):\n# ladeBuchdaten <- function(datei) {\n#   ziel <- file.path(tempdir(), datei)\n#   download.file(paste0(\n#     \"https://raw.githubusercontent.com/AndriSignorell/Teaching/main/book/\",\n#     datei), destfile = ziel, mode = \"wb\", quiet = TRUE)\n#   as.data.frame(read_xlsx(ziel))\n# }\n\npizza <- ladeBuchdaten(\"pizza.xlsx\")\nnrow(pizza)                      # Anzahl Lieferungen\nnames(pizza)\nsummary(pizza$price)             # beachte die NA's\npizza[pizza$price > 50 & !is.na(pizza$price), c(\"area\", \"count\", \"price\")]"
+    },
+    {
+      "title": "11. Matrix (Ergänzung)",
+      "body": "Eine **Matrix** ist eine Tabelle, in der alle Werte **denselben Typ** haben (meist Zahlen). Du begegnest ihr ab Block 2 bei **Kreuztabellen** und Korrelationstabellen.\n\n- `matrix(werte, nrow = 2)` füllt die Werte **spaltenweise** ein\n- Selektion wie beim Data Frame: `m[1, ]` erste Zeile, `m[, 2]` zweite Spalte, `m[2, 3]` ein Element\n- Mit `dimnames` gibst du Zeilen und Spalten Namen\n- `t(m)` vertauscht Zeilen und Spalten, `rowSums()` und `colSums()` bilden Summen",
+      "code": "m <- matrix(c(1, 2, 3, 4, 5, 6), nrow = 2)\nm\ndim(m)\nm[, 2]\n\ntab <- matrix(c(47, 9, 119, 215), nrow = 2,\n              dimnames = list(Rauchen = c(\"Ja\", \"Nein\"),\n                              Infarkt = c(\"Ja\", \"Nein\")))\ntab\nrowSums(tab)"
+    },
+    {
+      "title": "12. Typische Fehlermeldungen",
+      "body": "Fehlermeldungen sind normal und meistens schnell behoben. R meldet sie auf Englisch (in einem deutschen RStudio teils auf Deutsch). Hier die häufigsten:\n\n| Meldung | Ursache | Lösung |\n|---|---|---|\n| `there is no package called 'readxl'` | Paket nicht installiert | `install.packages(\"readxl\")` |\n| `could not find function \"read_xlsx\"` | `library(readxl)` vergessen, oder Tippfehler im Funktionsnamen | `library(readxl)` ausführen, Schreibweise prüfen |\n| `package 'DescTools' is not available` | Tippfehler (Gross/Klein!) oder veraltetes R | Schreibweise prüfen, R aktualisieren |\n| `object 'Alter' not found` (Objekt nicht gefunden) | Variable nie erstellt oder anders geschrieben | Gross-/Kleinschreibung, Zeile mit `<-` zuerst ausführen |\n| `unexpected symbol` / `unexpected ','` | Komma oder Klammer fehlt bzw. zu viel | Klammern und Kommas zählen |\n| `non-numeric argument to binary operator` | Rechnen mit Text | `class()` prüfen, evtl. `as.numeric()` |\n| `undefined columns selected` | Spaltenname falsch | `names(d)` prüfen |\n| `cannot open file` / `does not exist` | Pfad falsch oder Datei nicht im Arbeitsverzeichnis | `getwd()`, Pfad mit `/` |\n| Resultat ist `NA` | fehlende Werte in den Daten | `na.rm = TRUE` |\n\n**Console zeigt `+` statt `>`:** R wartet auf den Rest des Befehls, meist fehlt eine schliessende Klammer oder ein Anführungszeichen. Mit **Esc** brichst du ab.\n\n**Gemeine Fehler ohne Meldung:** `c(2,5, 3,1)` sind **vier** Zahlen (Komma als Dezimaltrennzeichen). Und bei `d[d$x > 5]` ohne Komma wählst du Spalten statt Zeilen.\n\nProbier es aus: entferne unten das `#` vor einer Zeile und führe den Code aus.",
+      "code": "alter <- c(24, 31, 19)\nmean(alter)\n# mean(Alter)           # object 'Alter' not found\n# summe(alter)          # could not find function \"summe\"\n# mean(alter alter)     # unexpected symbol\n# \"5\" + 1               # non-numeric argument\nlength(c(2,5, 3,1))     # vier Zahlen, nicht zwei!"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "b0-code-rechner",
+      "type": "code",
+      "title": "R als Taschenrechner",
+      "prompt": "Berechne **2 hoch 10 minus die Wurzel aus 144**.",
+      "starter": "",
+      "solution": "2^10 - sqrt(144)",
+      "hint": "Potenz mit `^`, Wurzel mit `sqrt()`."
+    },
+    {
+      "id": "b0-code-runden",
+      "type": "code",
+      "title": "Runden",
+      "prompt": "Berechne 22 / 7 und runde das Resultat auf **3 Nachkommastellen**.",
+      "starter": "",
+      "solution": "round(22 / 7, 3)",
+      "hint": "`round(zahl, stellen)`: die Rechnung kommt als erstes Argument in die Klammer."
+    },
+    {
+      "id": "b0-num-punkt-vor-strich",
+      "type": "numeric",
+      "title": "Punkt vor Strich",
+      "prompt": "Was liefert R für `2 + 3 * 4^2`?",
+      "answer": 50,
+      "tolerance": 0.001,
+      "explanation": "Zuerst die Potenz (4² = 16), dann die Multiplikation (3 · 16 = 48), zuletzt die Addition: 2 + 48 = 50."
+    },
+    {
+      "id": "b0-code-variable",
+      "type": "code",
+      "title": "Variablen",
+      "prompt": "Eine Pizza kostet 18.50 CHF, bestellt werden 4 Stück. Speichere den Preis in `preis`, die Menge in `menge` und berechne den **Gesamtbetrag** in `total`. Gib `total` aus.",
+      "starter": "preis <- \nmenge <- \n",
+      "solution": "preis <- 18.5\nmenge <- 4\ntotal <- preis * menge\ntotal",
+      "hint": "Drei Zuweisungen mit `<-`, als letzte Zeile nur `total`."
+    },
+    {
+      "id": "b0-mc-zuweisung",
+      "type": "mc",
+      "title": "Pfeil, Gleich, Doppelgleich",
+      "prompt": "Was macht `x == 5`?",
+      "options": [
+        "Es speichert den Wert 5 in `x`.",
+        "Es prüft, ob `x` gleich 5 ist, und liefert TRUE oder FALSE.",
+        "Es gibt einen Fehler, richtig wäre `x = 5`.",
+        "Es erzeugt einen Vektor mit fünf Elementen."
+      ],
+      "answer": 1,
+      "explanation": "`==` vergleicht. Gespeichert wird mit `<-`. Das einfache `=` brauchst du für Argumente wie `round(x, digits = 2)`."
+    },
+    {
+      "id": "b0-mc-gross-klein",
+      "type": "mc",
+      "title": "Gross- und Kleinschreibung",
+      "prompt": "Du hast `Umsatz <- 500` ausgeführt. Was passiert bei `umsatz * 2`?",
+      "options": [
+        "R liefert 1000.",
+        "R meldet `object 'umsatz' not found`.",
+        "R liefert 0, weil `umsatz` leer ist.",
+        "R fragt nach, welche Variable gemeint ist."
+      ],
+      "answer": 1,
+      "explanation": "R unterscheidet Gross- und Kleinschreibung. `umsatz` und `Umsatz` sind zwei verschiedene Namen, und `umsatz` gibt es nicht."
+    },
+    {
+      "id": "b0-code-vektor",
+      "type": "code",
+      "title": "Vektor und Mittelwert",
+      "prompt": "Die Tagesumsätze einer Woche (in CHF) sind 120, 95, 143, 88 und 110. Speichere sie im Vektor `umsatz` und berechne den **Mittelwert**.",
+      "starter": "",
+      "solution": "umsatz <- c(120, 95, 143, 88, 110)\nmean(umsatz)",
+      "hint": "`umsatz <- c(...)` und dann `mean(umsatz)`."
+    },
+    {
+      "id": "b0-code-vektor-rechnen",
+      "type": "code",
+      "title": "Mit Vektoren rechnen",
+      "prompt": "Rechne für alle Umsätze die Mehrwertsteuer von 8.1 % dazu (also mal 1.081). Das Resultat soll wieder ein Vektor mit fünf Werten sein.",
+      "starter": "umsatz <- c(120, 95, 143, 88, 110)\n\n# Dein Code:\n",
+      "solution": "umsatz <- c(120, 95, 143, 88, 110)\numsatz * 1.081",
+      "hint": "Eine Rechnung mit einem Vektor wirkt auf jedes Element, du brauchst keine Schleife."
+    },
+    {
+      "id": "b0-code-seq",
+      "type": "code",
+      "title": "Zahlenfolge",
+      "prompt": "Erzeuge die Zahlenfolge **0, 5, 10, …, 50**.",
+      "starter": "",
+      "solution": "seq(0, 50, by = 5)",
+      "hint": "`seq(von, bis, by = schritt)`"
+    },
+    {
+      "id": "b0-num-laenge",
+      "type": "numeric",
+      "title": "Länge eines Vektors",
+      "prompt": "Wie viele Elemente hat `c(3:7, 10)`?",
+      "answer": 6,
+      "tolerance": 0.001,
+      "explanation": "`3:7` sind die fünf Zahlen 3, 4, 5, 6, 7. Dazu kommt die 10, also 6 Elemente."
+    },
+    {
+      "id": "b0-code-index",
+      "type": "code",
+      "title": "Elemente auswählen",
+      "prompt": "Gib das **zweite und vierte** Element von `umsatz` aus.",
+      "starter": "umsatz <- c(120, 95, 143, 88, 110)\n\n# Dein Code:\n",
+      "solution": "umsatz <- c(120, 95, 143, 88, 110)\numsatz[c(2, 4)]",
+      "hint": "Mehrere Positionen fasst du mit `c()` zusammen: `umsatz[c(..., ...)]`."
+    },
+    {
+      "id": "b0-code-ohne",
+      "type": "code",
+      "title": "Element weglassen",
+      "prompt": "Gib alle Umsätze **ausser dem ersten** aus.",
+      "starter": "umsatz <- c(120, 95, 143, 88, 110)\n\n# Dein Code:\n",
+      "solution": "umsatz <- c(120, 95, 143, 88, 110)\numsatz[-1]",
+      "hint": "Ein Minus vor der Position lässt das Element weg."
+    },
+    {
+      "id": "b0-out-index",
+      "type": "output",
+      "title": "Output lesen: Selektion",
+      "code": "x <- c(10, 20, 30, 40, 50)\nx[-2]",
+      "prompt": "Was gibt `x[-2]` aus?",
+      "options": [
+        "`20`",
+        "`10 30 40 50`",
+        "`40`",
+        "`10 20 30 40` (die letzten zwei fehlen)"
+      ],
+      "answer": 1,
+      "explanation": "`-2` heisst «alle ausser dem zweiten Element». Ein negativer Index zählt nicht von hinten wie in Python.",
+      "output": "[1] 10 30 40 50"
+    },
+    {
+      "id": "b0-code-filter",
+      "type": "code",
+      "title": "Werte mit Bedingung",
+      "prompt": "Gib nur die Umsätze aus, die **über 100** liegen.",
+      "starter": "umsatz <- c(120, 95, 143, 88, 110)\n\n# Dein Code:\n",
+      "solution": "umsatz <- c(120, 95, 143, 88, 110)\numsatz[umsatz > 100]",
+      "hint": "Die Bedingung kommt in die eckigen Klammern: `umsatz[ ... ]`."
+    },
+    {
+      "id": "b0-code-zaehlen",
+      "type": "code",
+      "title": "Wie viele erfüllen die Bedingung?",
+      "prompt": "An **wie vielen** Tagen lag der Umsatz unter 100?",
+      "starter": "umsatz <- c(120, 95, 143, 88, 110)\n\n# Dein Code:\n",
+      "solution": "umsatz <- c(120, 95, 143, 88, 110)\nsum(umsatz < 100)",
+      "hint": "`umsatz < 100` liefert TRUE/FALSE. `sum()` zählt die TRUE."
+    },
+    {
+      "id": "b0-num-true-summe",
+      "type": "numeric",
+      "title": "TRUE zählen",
+      "prompt": "Was liefert `sum(c(TRUE, FALSE, TRUE, TRUE, FALSE))`?",
+      "answer": 3,
+      "tolerance": 0.001,
+      "explanation": "Beim Rechnen zählt TRUE als 1 und FALSE als 0. Es gibt drei TRUE, also 3. `mean()` würde den Anteil liefern: 0.6."
+    },
+    {
+      "id": "b0-out-class",
+      "type": "output",
+      "title": "Output lesen: gemischter Vektor",
+      "code": "v <- c(12, \"15\", 9)\nv\nclass(v)",
+      "prompt": "Warum liefert `mean(v)` hier keinen Mittelwert?",
+      "options": [
+        "Weil ein Vektor höchstens zwei Zahlen haben darf",
+        "Weil R alle Werte in Text umgewandelt hat, sobald einer davon Text war",
+        "Weil 15 in Anführungszeichen grösser als 12 ist",
+        "Weil `class()` den Vektor verändert hat"
+      ],
+      "answer": 1,
+      "explanation": "Ein Vektor hat nur einen Typ. Wegen `\"15\"` wird alles zu `character` (erkennbar an den Anführungszeichen). Mit Text rechnet `mean()` nicht. Abhilfe: `as.numeric(v)`.",
+      "output": "[1] \"12\" \"15\" \"9\" \n[1] \"character\""
+    },
+    {
+      "id": "b0-code-na",
+      "type": "code",
+      "title": "Fehlende Werte",
+      "prompt": "Im Vektor `temp` fehlt ein Messwert. Berechne trotzdem den **Mittelwert der vorhandenen** Werte.",
+      "starter": "temp <- c(21.5, 23.0, NA, 19.5, 22.0)\n\n# Dein Code:\n",
+      "solution": "temp <- c(21.5, 23.0, NA, 19.5, 22.0)\nmean(temp, na.rm = TRUE)",
+      "hint": "Das Argument `na.rm = TRUE` lässt die `NA` weg."
+    },
+    {
+      "id": "b0-code-factor",
+      "type": "code",
+      "title": "Faktor mit Reihenfolge",
+      "prompt": "Erstelle aus den T-Shirt-Grössen einen **Faktor mit den Levels S, M, L, XL** (in dieser Reihenfolge) und zähle die Grössen mit `table()`.",
+      "starter": "groesse <- c(\"M\", \"L\", \"S\", \"M\", \"XL\", \"S\", \"S\")\n\n# Dein Code:\n",
+      "solution": "groesse <- c(\"M\", \"L\", \"S\", \"M\", \"XL\", \"S\", \"S\")\ngroesse <- factor(groesse, levels = c(\"S\", \"M\", \"L\", \"XL\"))\ntable(groesse)",
+      "hint": "`factor(groesse, levels = c(...))`, danach `table(groesse)`. Ohne `levels` sortiert R alphabetisch (L, M, S, XL)."
+    },
+    {
+      "id": "b0-mc-skala-typ",
+      "type": "mc",
+      "title": "Skala und R-Typ",
+      "prompt": "Wie speicherst du die Kundenzufriedenheit (1 bis 5 Sterne) in R am sinnvollsten, wenn du sie als **ordinal** behandeln willst?",
+      "options": [
+        "Als `numeric`, dann kann man den Mittelwert rechnen",
+        "Als `character`, weil es Sterne sind",
+        "Als geordneten Faktor: `factor(x, levels = 1:5, ordered = TRUE)`",
+        "Als `logical`, zufrieden ja oder nein"
+      ],
+      "answer": 2,
+      "explanation": "Ordinale Daten haben eine Reihenfolge, aber keine gleichen Abstände. Ein geordneter Faktor bildet genau das ab: die Kategorien sind sortiert, und `summary()` zählt Häufigkeiten statt einen Mittelwert zu rechnen."
+    },
+    {
+      "id": "b0-mc-plz",
+      "type": "mc",
+      "title": "Postleitzahl",
+      "prompt": "Ein Datensatz enthält die Spalte `plz` als `num`. Was ist das Problem?",
+      "options": [
+        "Keines, Postleitzahlen sind Zahlen",
+        "PLZ sind nominal. Kennzahlen wie Mittelwert sind sinnlos, deshalb besser als Text oder Faktor speichern.",
+        "PLZ sind ordinal, man sollte einen geordneten Faktor verwenden",
+        "R kann vierstellige Zahlen nicht speichern"
+      ],
+      "answer": 1,
+      "explanation": "Eine PLZ ist nur eine Bezeichnung. 8000 ist nicht «doppelt so viel» wie 4000, und eine durchschnittliche PLZ bedeutet nichts. Mit `as.character()` oder `factor()` verhinderst du, dass `summary()` Mittelwerte rechnet."
+    },
+    {
+      "id": "b0-out-factor-zahl",
+      "type": "output",
+      "title": "Output lesen: Faktor in Zahl umwandeln",
+      "code": "f <- factor(c(\"10\", \"50\", \"10\", \"20\"))\nlevels(f)\nas.numeric(f)",
+      "prompt": "Warum liefert `as.numeric(f)` nicht 10, 50, 10, 20?",
+      "options": [
+        "Weil `as.numeric()` immer rundet",
+        "Weil ein Faktor intern die Nummer des Levels speichert (10 ist Level 1, 20 Level 2, 50 Level 3)",
+        "Weil die Werte in Anführungszeichen stehen und deshalb gezählt werden",
+        "Das ist ein Fehler in R"
+      ],
+      "answer": 1,
+      "explanation": "Ein Faktor speichert für jeden Wert die Position seines Levels. `as.numeric()` gibt diese Positionen zurück. Die echten Zahlen bekommst du mit `as.numeric(as.character(f))`.",
+      "output": "[1] \"10\" \"20\" \"50\"\n[1] 1 3 1 2"
+    },
+    {
+      "id": "b0-code-df",
+      "type": "code",
+      "title": "Data Frame erstellen",
+      "prompt": "Erstelle den Data Frame `kunden` mit den Spalten `name` (Müller, Schmid, Keller), `umsatz` (1200, 850, 2100) und `segment` (KMU, Privat, KMU). Gib ihn aus.",
+      "starter": "kunden <- data.frame(\n  \n)\nkunden",
+      "solution": "kunden <- data.frame(\n  name    = c(\"Müller\", \"Schmid\", \"Keller\"),\n  umsatz  = c(1200, 850, 2100),\n  segment = c(\"KMU\", \"Privat\", \"KMU\")\n)\nkunden",
+      "hint": "`data.frame(name = c(...), umsatz = c(...), segment = c(...))`, Texte in Anführungszeichen."
+    },
+    {
+      "id": "b0-code-df-spalte",
+      "type": "code",
+      "title": "Spalte auswählen",
+      "prompt": "Berechne den **Gesamtumsatz** aller Kunden.",
+      "starter": "kunden <- data.frame(name = c(\"Müller\", \"Schmid\", \"Keller\"),\n                     umsatz = c(1200, 850, 2100),\n                     segment = c(\"KMU\", \"Privat\", \"KMU\"))\n\n# Dein Code:\n",
+      "solution": "kunden <- data.frame(name = c(\"Müller\", \"Schmid\", \"Keller\"),\n                     umsatz = c(1200, 850, 2100),\n                     segment = c(\"KMU\", \"Privat\", \"KMU\"))\nsum(kunden$umsatz)",
+      "hint": "Die Spalte holst du mit `kunden$umsatz`."
+    },
+    {
+      "id": "b0-code-df-zelle",
+      "type": "code",
+      "title": "Eine Zelle",
+      "prompt": "Gib den Umsatz des **dritten** Kunden aus, mit der Schreibweise `[Zeile, Spalte]`.",
+      "starter": "kunden <- data.frame(name = c(\"Müller\", \"Schmid\", \"Keller\"),\n                     umsatz = c(1200, 850, 2100),\n                     segment = c(\"KMU\", \"Privat\", \"KMU\"))\n\n# Dein Code:\n",
+      "solution": "kunden <- data.frame(name = c(\"Müller\", \"Schmid\", \"Keller\"),\n                     umsatz = c(1200, 850, 2100),\n                     segment = c(\"KMU\", \"Privat\", \"KMU\"))\nkunden[3, \"umsatz\"]",
+      "hint": "Zeile 3, Spalte \"umsatz\": `kunden[3, \"umsatz\"]`."
+    },
+    {
+      "id": "b0-code-df-filter",
+      "type": "code",
+      "title": "Zeilen filtern",
+      "prompt": "Gib alle Zeilen der Kunden aus dem Segment **KMU** aus.",
+      "starter": "kunden <- data.frame(name = c(\"Müller\", \"Schmid\", \"Keller\"),\n                     umsatz = c(1200, 850, 2100),\n                     segment = c(\"KMU\", \"Privat\", \"KMU\"))\n\n# Dein Code:\n",
+      "solution": "kunden <- data.frame(name = c(\"Müller\", \"Schmid\", \"Keller\"),\n                     umsatz = c(1200, 850, 2100),\n                     segment = c(\"KMU\", \"Privat\", \"KMU\"))\nkunden[kunden$segment == \"KMU\", ]",
+      "hint": "Bedingung vor dem Komma, nach dem Komma nichts: `kunden[kunden$segment == \"KMU\", ]`."
+    },
+    {
+      "id": "b0-mc-komma",
+      "type": "mc",
+      "title": "Das vergessene Komma",
+      "prompt": "Was ist der Unterschied zwischen `kunden[2, ]` und `kunden[, 2]`?",
+      "options": [
+        "Kein Unterschied",
+        "`kunden[2, ]` ist die zweite Zeile, `kunden[, 2]` die zweite Spalte",
+        "`kunden[2, ]` ist die zweite Spalte, `kunden[, 2]` die zweite Zeile",
+        "`kunden[, 2]` gibt einen Fehler"
+      ],
+      "answer": 1,
+      "explanation": "Die Regel lautet `[Zeilen, Spalten]`. Was vor dem Komma steht, wählt Zeilen, was danach steht, Spalten. Leer heisst «alle»."
+    },
+    {
+      "id": "b0-code-df-neu",
+      "type": "code",
+      "title": "Neue Variable",
+      "prompt": "Füge `kunden` die Spalte `umsatz_eur` hinzu (Umsatz mal 0.94) und gib den Data Frame aus.",
+      "starter": "kunden <- data.frame(name = c(\"Müller\", \"Schmid\", \"Keller\"),\n                     umsatz = c(1200, 850, 2100),\n                     segment = c(\"KMU\", \"Privat\", \"KMU\"))\n\n# Dein Code:\n",
+      "solution": "kunden <- data.frame(name = c(\"Müller\", \"Schmid\", \"Keller\"),\n                     umsatz = c(1200, 850, 2100),\n                     segment = c(\"KMU\", \"Privat\", \"KMU\"))\nkunden$umsatz_eur <- kunden$umsatz * 0.94\nkunden",
+      "hint": "`kunden$umsatz_eur <- ...` legt die Spalte an. Zum Schluss `kunden` ausgeben."
+    },
+    {
+      "id": "b0-out-str",
+      "type": "output",
+      "title": "Output lesen: str()",
+      "code": "us <- read_xlsx(\"us.xlsx\")\nstr(us)",
+      "prompt": "Welche Aussage stimmt?",
+      "options": [
+        "Der Datensatz hat 10 Beobachtungen und 50 Variablen.",
+        "Der Datensatz hat 50 Beobachtungen und 10 Variablen, `region` ist eine kategoriale Variable mit 4 Kategorien.",
+        "`state` ist ein Faktor mit 50 Levels.",
+        "Alle Variablen sind metrisch."
+      ],
+      "answer": 1,
+      "explanation": "`50 obs. of 10 variables`: 50 Zeilen (Staaten), 10 Spalten. `region` ist ein `Factor w/ 4 levels`, also nominal. `state` ist `chr` (Text), die übrigen sind `num`.",
+      "output": "'data.frame':\t50 obs. of  10 variables:\n $ state     : chr  \"Alabama\" \"Alaska\" \"Arizona\" \"Arkansas\" ...\n $ region    : Factor w/ 4 levels \"Northeast\",\"South\",..: 2 4 4 2 4 4 1 2 2 2 ...\n $ population: num  3615 365 2212 2110 21198 ...\n $ income    : num  3624 6315 4530 3378 5114 ...\n $ illiteracy: num  2.1 1.5 1.8 1.9 1.1 0.7 1.1 0.9 1.3 2 ...\n $ lifexp    : num  69 69.3 70.5 70.7 71.7 ...\n $ murder    : num  15.1 11.3 7.8 10.1 10.3 6.8 3.1 6.2 10.7 13.9 ...\n $ hsgrad    : num  41.3 66.7 58.1 39.9 62.6 63.9 56 54.6 52.6 40.6 ...\n $ frost     : num  20 152 15 65 20 166 139 103 11 60 ...\n $ area      : num  50708 566432 113417 51945 156361 ..."
+    },
+    {
+      "id": "b0-code-us-sum",
+      "type": "code",
+      "title": "Bevölkerung total",
+      "prompt": "Lade den Datensatz `us` und berechne die **gesamte Bevölkerung** aller Staaten (Spalte `population`, in 1000).",
+      "starter": "us <- read_xlsx(\"us.xlsx\")\n\n# Dein Code:\n",
+      "solution": "us <- read_xlsx(\"us.xlsx\")\nsum(us$population)",
+      "hint": "`sum(us$population)`"
+    },
+    {
+      "id": "b0-code-us-filter",
+      "type": "code",
+      "title": "Staaten auswählen",
+      "prompt": "Gib die **Namen** (Spalte `state`) aller Staaten mit mehr als **150 Frosttagen** (`frost`) aus.",
+      "starter": "us <- read_xlsx(\"us.xlsx\")\n\n# Dein Code:\n",
+      "solution": "us <- read_xlsx(\"us.xlsx\")\nus[us$frost > 150, \"state\"]",
+      "hint": "Zeilen mit Bedingung, Spalte mit Namen: `us[bedingung, \"state\"]`."
+    },
+    {
+      "id": "b0-code-ifelse",
+      "type": "code",
+      "title": "Kategorie bilden (Übung 2.7.3 f)",
+      "prompt": "Erzeuge die Variable `us$clima`: «warm» bei weniger als 70 Frosttagen, sonst «kalt». Zähle danach mit `table()`, wie viele Staaten warm und kalt sind.",
+      "starter": "us <- read_xlsx(\"us.xlsx\")\n\n# Dein Code:\n",
+      "solution": "us <- read_xlsx(\"us.xlsx\")\nus$clima <- ifelse(us$frost < 70, \"warm\", \"kalt\")\ntable(us$clima)",
+      "hint": "`ifelse(bedingung, \"warm\", \"kalt\")` ist das R-Gegenstück zu WENN() in Excel."
+    },
+    {
+      "id": "b0-out-summary-pizza",
+      "type": "output",
+      "title": "Output lesen: summary()",
+      "code": "pizza <- ladeBuchdaten(\"pizza.xlsx\")\nsummary(pizza$price)",
+      "prompt": "Was bedeutet die Spalte `NAs` mit dem Wert 3?",
+      "options": [
+        "Drei Pizzas waren gratis.",
+        "Bei drei Lieferungen fehlt der Preis.",
+        "Drei Preise sind keine Zahlen und werden als Text gezählt.",
+        "Drei Werte sind Ausreisser."
+      ],
+      "answer": 1,
+      "explanation": "`NA` heisst «not available». `summary()` zählt die fehlenden Werte separat. Für `mean()` und Co. brauchst du deshalb `na.rm = TRUE`.",
+      "output": "   Min. 1st Qu.  Median    Mean 3rd Qu.    Max.     NAs \n   6.09   19.72   31.58   33.22   43.66   78.73       3 "
+    },
+    {
+      "id": "b0-code-pizza-mean",
+      "type": "code",
+      "title": "Mittelwert mit fehlenden Werten",
+      "prompt": "Berechne den **durchschnittlichen Preis** einer Pizza-Lieferung im Datensatz `pizza`.",
+      "starter": "pizza <- ladeBuchdaten(\"pizza.xlsx\")\n\n# Dein Code:\n",
+      "solution": "pizza <- ladeBuchdaten(\"pizza.xlsx\")\nmean(pizza$price, na.rm = TRUE)",
+      "hint": "Ohne `na.rm = TRUE` kommt `NA` heraus."
+    },
+    {
+      "id": "b0-code-pizza-anzahl",
+      "type": "code",
+      "title": "Teure Lieferungen zählen",
+      "prompt": "**Wie viele** Lieferungen im Datensatz `pizza` kosteten mehr als 50 CHF?",
+      "starter": "pizza <- ladeBuchdaten(\"pizza.xlsx\")\n\n# Dein Code:\n",
+      "solution": "pizza <- ladeBuchdaten(\"pizza.xlsx\")\nsum(pizza$price > 50, na.rm = TRUE)",
+      "hint": "`pizza$price > 50` liefert TRUE/FALSE (und NA, wo der Preis fehlt). `sum(..., na.rm = TRUE)` zählt die TRUE."
+    },
+    {
+      "id": "b0-out-table-area",
+      "type": "output",
+      "title": "Output lesen: Häufigkeiten",
+      "code": "pizza <- ladeBuchdaten(\"pizza.xlsx\")\ntable(pizza$area)",
+      "prompt": "Welcher Anteil der Lieferungen ging nach Brent (gerundet)?",
+      "options": [
+        "48 %",
+        "40 %",
+        "33 %",
+        "Kann man aus dieser Ausgabe nicht ablesen"
+      ],
+      "answer": 1,
+      "explanation": "Die Ausgabe zeigt absolute Häufigkeiten. Insgesamt sind es 48 + 34 + 38 = 120 Lieferungen, davon 48 nach Brent: 48 / 120 = 40 %. Direkt in R: `prop.table(table(pizza$area))`.",
+      "output": "\n      Brent      Camden Westminster \n         48          34          38 "
+    },
+    {
+      "id": "b0-mc-install-library",
+      "type": "mc",
+      "title": "install.packages() oder library()?",
+      "prompt": "Du startest RStudio am nächsten Tag neu und willst wieder mit `read_xlsx()` arbeiten. Was musst du ausführen?",
+      "options": [
+        "`install.packages(\"readxl\")` und `library(readxl)`",
+        "Nur `library(readxl)`",
+        "Nur `install.packages(\"readxl\")`",
+        "Nichts, R merkt sich das"
+      ],
+      "answer": 1,
+      "explanation": "Installiert ist das Paket schon (einmal pro Computer). Geladen werden muss es aber in jeder neuen Sitzung mit `library()`."
+    },
+    {
+      "id": "b0-mc-fehler-funktion",
+      "type": "mc",
+      "title": "Fehlermeldung 1",
+      "prompt": "R meldet: `could not find function \"read_xlsx\"`. Was ist die wahrscheinlichste Ursache?",
+      "options": [
+        "Die Excel-Datei existiert nicht.",
+        "`library(readxl)` wurde in dieser Sitzung nicht ausgeführt.",
+        "Das Paket readxl muss neu installiert werden.",
+        "Die Datei ist zu gross."
+      ],
+      "answer": 1,
+      "explanation": "Die Funktion selbst ist unbekannt. Sie gehört zu readxl, das erst nach `library(readxl)` verfügbar ist. Ein fehlendes File gäbe eine Meldung wie `does not exist`."
+    },
+    {
+      "id": "b0-mc-fehler-paket",
+      "type": "mc",
+      "title": "Fehlermeldung 2",
+      "prompt": "R meldet bei `library(readxl)`: `there is no package called 'readxl'`. Was hilft?",
+      "options": [
+        "`library(\"readxl\")` mit Anführungszeichen",
+        "`install.packages(\"readxl\")`, danach nochmals `library(readxl)`",
+        "RStudio neu starten",
+        "`read_xlsx()` direkt aufrufen"
+      ],
+      "answer": 1,
+      "explanation": "Das Paket ist auf diesem Computer noch nicht installiert. Einmal `install.packages(\"readxl\")`, danach funktioniert `library(readxl)`."
+    },
+    {
+      "id": "b0-mc-fehler-plus",
+      "type": "mc",
+      "title": "Die Console zeigt +",
+      "prompt": "Du hast `mean(c(3, 5, 8)` eingegeben. Die Console zeigt nun `+` statt `>`. Was ist los?",
+      "options": [
+        "R rechnet noch, man muss warten.",
+        "R wartet auf den Rest des Befehls, weil eine schliessende Klammer fehlt.",
+        "Das Resultat ist positiv.",
+        "R hat die Werte addiert."
+      ],
+      "answer": 1,
+      "explanation": "Das `+` heisst: der Befehl ist noch nicht fertig. Tippe die fehlende `)` und Enter, oder brich mit Esc ab."
+    },
+    {
+      "id": "b0-mc-fehler-symbol",
+      "type": "mc",
+      "title": "Fehlermeldung 3",
+      "prompt": "R meldet bei `mean(x y)`: `unexpected symbol`. Was fehlt?",
+      "options": [
+        "Ein Komma zwischen den Argumenten (bzw. ein Operator)",
+        "Das Paket für `mean()`",
+        "Anführungszeichen um `x`",
+        "Ein `<-`"
+      ],
+      "answer": 0,
+      "explanation": "R erwartet nach `x` ein Komma, eine Klammer oder einen Operator. Ein zweiter Name direkt dahinter ist ein «unerwartetes Symbol». Gemeint war wohl `mean(c(x, y))` oder `mean(x - y)`."
+    },
+    {
+      "id": "b0-mc-komma-dezimal",
+      "type": "mc",
+      "title": "Komma als Dezimaltrennzeichen",
+      "prompt": "Was liefert `length(c(2,5, 3,1))`?",
+      "options": [
+        "2",
+        "4",
+        "Einen Fehler",
+        "5.4"
+      ],
+      "answer": 1,
+      "explanation": "In R trennt das Komma Elemente. `2,5` sind zwei Zahlen (2 und 5). Es entstehen also vier Elemente: 2, 5, 3, 1. Dezimalzahlen schreibt man mit Punkt: `c(2.5, 3.1)`."
+    },
+    {
+      "id": "b0-mc-tibble",
+      "type": "mc",
+      "title": "Wozu as.data.frame()?",
+      "prompt": "Im Kurs schreibt man `as.data.frame(read_xlsx(\"datei.xlsx\"))`. Wozu dient `as.data.frame()`?",
+      "options": [
+        "Es lädt die Datei schneller.",
+        "Es wandelt das Tibble von readxl in einen gewöhnlichen Data Frame um, der sich bei der Selektion so verhält wie gelernt.",
+        "Es ist nötig, damit die Datei überhaupt gelesen wird.",
+        "Es entfernt fehlende Werte."
+      ],
+      "answer": 1,
+      "explanation": "`read_xlsx()` liefert ein Tibble. Das verhält sich z.B. bei `d[, \"x\"]` anders (es bleibt eine Tabelle statt ein Vektor). Mit `as.data.frame()` arbeitest du mit dem vertrauten Data Frame."
+    },
+    {
+      "id": "b0-mc-pfad",
+      "type": "mc",
+      "title": "Pfad unter Windows",
+      "prompt": "Welche Schreibweise liest die Datei unter Windows korrekt ein?",
+      "options": [
+        "`read_xlsx(C:/HWZ/us.xlsx)`",
+        "`read_xlsx(\"C:\\HWZ\\us.xlsx\")`",
+        "`read_xlsx(\"C:/HWZ/us.xlsx\")`",
+        "`read_xlsx('C:\\HWZ\\us.xlsx')`"
+      ],
+      "answer": 2,
+      "explanation": "Der Pfad ist ein Text und braucht Anführungszeichen. Der einfache Backslash `\\` hat in R-Texten eine Sonderbedeutung. Verwende `/` (oder `\\\\`)."
+    },
+    {
+      "id": "b0-code-fehler-fix",
+      "type": "code",
+      "title": "Fehler beheben",
+      "prompt": "Dieser Code wirft einen Fehler. Korrigiere ihn so, dass der **Median** der Alterswerte herauskommt.",
+      "starter": "alter <- c(24, 31, 19, 28, 22)\nmedian(Alter)",
+      "solution": "alter <- c(24, 31, 19, 28, 22)\nmedian(alter)",
+      "hint": "Lies die Fehlermeldung: welches Objekt wird nicht gefunden? Achte auf Gross- und Kleinschreibung."
+    },
+    {
+      "id": "b0-code-matrix",
+      "type": "code",
+      "title": "Matrix",
+      "prompt": "Erstelle eine Matrix mit 2 Zeilen aus den Werten 47, 9, 119, 215 und gib das Element in **Zeile 1, Spalte 2** aus.",
+      "starter": "",
+      "solution": "m <- matrix(c(47, 9, 119, 215), nrow = 2)\nm[1, 2]",
+      "hint": "`matrix(c(...), nrow = 2)` füllt spaltenweise. Danach `m[1, 2]`."
+    }
+  ]
+}
