@@ -223,6 +223,7 @@
     {
       "id": "b2-out-rowprop",
       "type": "output",
+      "title": "Output lesen: Risiko der Nichtraucher",
       "code": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\nround(proportions(m, margin = 1), 4)",
       "prompt": "Wie gross ist der Anteil der Personen mit Herzinfarkt **unter den Nichtrauchern**?",
       "options": [
@@ -238,6 +239,7 @@
     {
       "id": "b2-out-colprop",
       "type": "output",
+      "title": "Output lesen: Spaltenanteile",
       "code": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\nround(proportions(m, margin = 2), 4)",
       "prompt": "Welche Aussage stimmt?",
       "options": [
@@ -253,6 +255,7 @@
     {
       "id": "b2-out-titanic",
       "type": "output",
+      "title": "Output lesen: Klasse und Überleben",
       "code": "tab <- margin.table(Titanic, c(1, 4))\nround(proportions(tab, margin = 1), 3)",
       "prompt": "Wie lässt sich der Zusammenhang zwischen Klasse und Überleben beschreiben?",
       "options": [
@@ -268,6 +271,7 @@
     {
       "id": "b2-out-wool",
       "type": "output",
+      "title": "Output lesen: Wolle und Spannung",
       "code": "tab <- matrix(c(401, 216, 221, 254, 259, 169), nrow = 2, byrow = TRUE,\n              dimnames = list(wool = c(\"A\", \"B\"), tension = c(\"L\", \"M\", \"H\")))\nround(prop.table(tab, 2), 3)",
       "prompt": "Welcher Anteil der Fadenrisse bei mittlerer Spannung (M) entfällt auf Wolle A?",
       "options": [
@@ -283,10 +287,11 @@
     {
       "id": "b2-out-cormatrix",
       "type": "output",
+      "title": "Output lesen: Korrelationsmatrix",
       "code": "round(cor(mtcars[, c(\"mpg\", \"wt\", \"hp\", \"qsec\")]), 2)",
       "prompt": "Welche Variable hängt am stärksten mit dem Verbrauch `mpg` zusammen?",
       "options": [
-        "qsec (Beschleunigung), r = 0.42",
+        "qsec (Zeit für die Viertelmeile), r = 0.42",
         "mpg selbst, r = 1",
         "wt (Gewicht), r = −0.87",
         "hp (PS), r = −0.78"
@@ -298,6 +303,7 @@
     {
       "id": "b2-out-ausreisser",
       "type": "output",
+      "title": "Output lesen: Spearman und Pearson",
       "code": "x <- c(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)\ny <- c(2, 4, 5, 4, 6, 7, 8, 9, 10, 60)\ncor(x, y)\ncor(x, y, method = \"spearman\")",
       "prompt": "Warum ist die Spearman-Korrelation hier höher als die Pearson-Korrelation?",
       "options": [
@@ -313,6 +319,7 @@
     {
       "id": "b2-out-relrisk",
       "type": "output",
+      "title": "Output lesen: Relatives Risiko",
       "code": "tab <- matrix(c(18, 69, 1182, 1081), nrow = 2,\n              dimnames = list(geimpft = c(\"ja\", \"nein\"), krank = c(\"ja\", \"nein\")))\nRelRisk(tab)",
       "prompt": "Wie interpretierst du das Resultat?",
       "options": [
@@ -328,6 +335,7 @@
     {
       "id": "b2-num-n",
       "type": "numeric",
+      "title": "Stichprobengrösse ablesen",
       "prompt": "Wie viele Personen umfasst die Raucher-Studie insgesamt (172, 173, 90, 346)?",
       "answer": 781,
       "tolerance": 0,
@@ -336,6 +344,7 @@
     {
       "id": "b2-num-rr",
       "type": "numeric",
+      "title": "Relatives Risiko berechnen",
       "prompt": "In einer Firma erlitten von 200 Mitarbeitenden im Grossraumbüro 30 eine Grippe, von 100 Mitarbeitenden mit Einzelbüro 5. Wie gross ist das relative Risiko (Grossraum gegenüber Einzelbüro)?",
       "answer": 3,
       "tolerance": 0.01,
@@ -344,6 +353,7 @@
     {
       "id": "b2-mc-skala",
       "type": "mc",
+      "title": "Kennzahl für nominale Merkmale",
       "prompt": "Du möchtest den Zusammenhang zwischen **Wohnkanton** und **bevorzugter Partei** beschreiben. Welche Kennzahl passt?",
       "options": [
         "Cramér's V",
@@ -357,6 +367,7 @@
     {
       "id": "b2-mc-plotwahl",
       "type": "mc",
+      "title": "Passende Grafik wählen",
       "prompt": "Du willst die **Löhne** von Frauen und Männern vergleichen. Welche Grafik passt am besten?",
       "options": [
         "Kuchendiagramm der Löhne",
@@ -370,6 +381,7 @@
     {
       "id": "b2-mc-margin",
       "type": "mc",
+      "title": "Randsummen deuten",
       "prompt": "In `tab` stehen in den Zeilen die Werbekanäle (Mail, Social, Print) und in den Spalten «gekauft ja/nein». Welcher Aufruf zeigt die **Kaufquote pro Kanal**?",
       "options": [
         "proportions(tab)",
@@ -383,6 +395,7 @@
     {
       "id": "b2-mc-unabh",
       "type": "mc",
+      "title": "Unabhängige Merkmale",
       "prompt": "Wann sind zwei nominale Merkmale **unabhängig**?",
       "options": [
         "Wenn die bedingten Verteilungen in allen Gruppen gleich sind.",
@@ -396,6 +409,7 @@
     {
       "id": "b2-mc-rr",
       "type": "mc",
+      "title": "Relatives Risiko deuten",
       "prompt": "Das relative Risiko für Lungenkrebs bei Rauchern gegenüber Nichtrauchern beträgt 2.4. Was heisst das?",
       "options": [
         "2.4 % der Raucher erkranken an Lungenkrebs.",
@@ -409,6 +423,7 @@
     {
       "id": "b2-mc-rr1",
       "type": "mc",
+      "title": "Relatives Risiko gleich 1",
       "prompt": "Eine Studie findet ein relatives Risiko von 1.0. Was bedeutet das?",
       "options": [
         "Das Risiko ist doppelt so hoch.",
@@ -422,6 +437,7 @@
     {
       "id": "b2-mc-cramer",
       "type": "mc",
+      "title": "Cramér's V deuten",
       "prompt": "Für eine Kreuztabelle «Geschlecht × Lieblingsfarbe» ergibt sich Cramér's V = 0.04. Wie interpretierst du das?",
       "options": [
         "Frauen mögen Farben 4 % häufiger.",
@@ -435,6 +451,7 @@
     {
       "id": "b2-mc-cramer-richtung",
       "type": "mc",
+      "title": "Eigenschaften von Cramér's V",
       "prompt": "Welche Aussage über Cramér's V stimmt?",
       "options": [
         "Es liegt zwischen −1 und +1 wie die Korrelation.",
@@ -448,6 +465,7 @@
     {
       "id": "b2-mc-r0",
       "type": "mc",
+      "title": "Korrelation nahe 0",
       "prompt": "Die Pearson-Korrelation zweier Variablen ist r = 0.02. Was kannst du sicher sagen?",
       "options": [
         "Es gibt keinen linearen Zusammenhang. Ein nichtlinearer (z.B. U-förmiger) ist trotzdem möglich.",
@@ -461,6 +479,7 @@
     {
       "id": "b2-mc-r-staerke",
       "type": "mc",
+      "title": "Stärkste Korrelation",
       "prompt": "Welche Korrelation zeigt den **stärksten** Zusammenhang?",
       "options": [
         "r = −0.30",
@@ -474,6 +493,7 @@
     {
       "id": "b2-mc-spearman",
       "type": "mc",
+      "title": "Spearman oder Pearson?",
       "prompt": "Wann ist die Rangkorrelation nach Spearman der Pearson-Korrelation vorzuziehen?",
       "options": [
         "Nur bei nominalen Merkmalen.",
@@ -487,6 +507,7 @@
     {
       "id": "b2-mc-kovarianz",
       "type": "mc",
+      "title": "Korrelation statt Kovarianz",
       "prompt": "Warum interpretiert man meistens die Korrelation und nicht die Kovarianz?",
       "options": [
         "Die Kovarianz hängt von den Einheiten ab, die Korrelation ist normiert auf −1 bis +1.",
@@ -500,6 +521,7 @@
     {
       "id": "b2-mc-kausal",
       "type": "mc",
+      "title": "Korrelation und Kausalität",
       "prompt": "Zwischen dem Schokoladenkonsum eines Landes und der Anzahl Nobelpreise pro Kopf gibt es eine starke positive Korrelation. Was folgt daraus?",
       "options": [
         "Schokolade macht klüger.",
@@ -513,6 +535,7 @@
     {
       "id": "b2-mc-null",
       "type": "mc",
+      "title": "Achse bei 0 beginnen",
       "prompt": "Bei welcher Grafik sollte die Achse **unbedingt bei 0** beginnen?",
       "options": [
         "Beim Liniendiagramm",
@@ -526,6 +549,7 @@
     {
       "id": "b2-mc-byrow",
       "type": "mc",
+      "title": "Matrix füllen",
       "prompt": "Was ergibt `matrix(c(1, 2, 3, 4), nrow = 2)`?",
       "options": [
         "Einen Fehler, weil ncol fehlt",
