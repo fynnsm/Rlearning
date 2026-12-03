@@ -28,6 +28,9 @@ BinomCI <- function(x, n, conf.level = 0.95, method = "wilson") {
   matrix(c(p, ci), nrow = 1, dimnames = list(NULL, c("est", "lwr.ci", "upr.ci")))
 }
 
+# Hinweis: Vereinfachter Nachbau. Das echte DescTools::BinomCIn loest die
+# Wilson-Breite per uniroot() nach n auf und rundet nicht (p = 0.5, width = 0.06
+# gibt ca. 1063.2). Dieser Nachbau rundet die Wald-Formel auf (1068).
 BinomCIn <- function(p = 0.5, width, conf.level = 0.95) {
   z <- qnorm(1 - (1 - conf.level) / 2)
   ceiling(z^2 * p * (1 - p) / (width / 2)^2)
