@@ -155,7 +155,7 @@
       ["lm(log(y) ~ x, data = d)", "Transformation (β ≈ relative Änderung)"],
       ["summary(fit)$adj.r.squared", "Adjustiertes R² (höher besser)"],
       ["AIC(fit1, fit2)", "AIC (tiefer besser)"],
-      ["anova(fit_klein, fit_gross)", "F-Test für verschachtelte Modelle"],
+      ["anova(fit_klein, fit_gross)", "F-Test für verschachtelte Modelle (Zusatz, nicht Kursstoff)"],
       ["confint(fit, level = 0.99)", "Konfidenzintervalle der Koeffizienten"],
       ["DescTools::VIF(fit)", "Multikollinearität (über 5 bzw. 10 problematisch; in der App: VIF(fit))"],
       ["1 / (1 - summary(lm(x1 ~ x2 + x3, data = d))$r.squared)", "VIF von Hand"]

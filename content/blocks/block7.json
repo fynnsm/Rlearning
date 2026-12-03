@@ -7,7 +7,7 @@
     "Koeffizienten sachlogisch interpretieren, bei sonst gleichen Werten",
     "Kategoriale Variablen als Faktor einbinden und Dummy-Koeffizienten relativ zur Referenzkategorie deuten",
     "Interaktionen, quadratische Terme und Log-Transformationen einsetzen",
-    "Modelle mit adjustiertem R², AIC und anova() vergleichen und Variablen begründet entfernen",
+    "Modelle mit adjustiertem R² und AIC vergleichen (anova() als Zusatz) und Variablen begründet entfernen",
     "Multikollinearität mit dem VIF erkennen",
     "Die Modellvoraussetzungen mit Residuen-Plots prüfen"
   ],
@@ -33,8 +33,8 @@
       "code": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\ns <- summary(m2)\ns$r.squared\ns$adj.r.squared\n\n# Von Hand: n = 60, k = 3 (wandflaeche, typKarton, typMetall)\nn <- nrow(kisten); k <- 3\n1 - (1 - s$r.squared) * (n - 1) / (n - k - 1)"
     },
     {
-      "title": "5. Modellvergleich: R²adj, AIC und F-Test",
-      "body": "Drei Werkzeuge, um zwei Modelle zu vergleichen:\n\n| Kriterium | Funktion | Besser ist … |\n|---|---|---|\n| Adjustiertes R² | `summary(fit)$adj.r.squared` | höher |\n| AIC | `AIC(fit1, fit2)` | **tiefer** |\n| F-Test (verschachtelte Modelle) | `anova(fit_klein, fit_gross)` | p ≤ α: das grössere Modell ist signifikant besser |\n\n**AIC** (Akaike-Informationskriterium) bewertet, wie gut ein Modell passt, und bestraft jeden zusätzlichen Parameter. Der Wert selbst sagt nichts, nur der Vergleich zwischen Modellen auf **denselben Daten** mit **derselben Zielvariable**.\n\n**anova()** funktioniert nur, wenn das kleine Modell im grossen enthalten ist (z.B. `preis ~ wandflaeche` in `preis ~ wandflaeche + typ`). Es testet H₀: «die zusätzlichen Variablen bringen nichts». Für einen Faktor mit mehreren Stufen ist das der richtige Test für die ganze Variable, nicht die einzelnen Dummy-p-Werte.\n\n**Variablenselektion:** Ist eine Variable nicht signifikant, entfernt man sie und rechnet das Modell neu. Danach mit R²adj und AIC prüfen, ob das reduzierte Modell gleich gut oder besser ist. Immer nur eine Variable aufs Mal entfernen.",
+      "title": "5. Modellvergleich: R²adj, AIC (und F-Test als Zusatz)",
+      "body": "Im Kurs vergleicht man Modelle mit den p-Werten der Koeffizienten, dem adjustierten R² und dem AIC. Der F-Test mit `anova()` ist **nicht Kursstoff** (kommt weder in den Folien noch in den Aufgaben vor) und hier nur als Zusatz aufgeführt:\n\n| Kriterium | Funktion | Besser ist … |\n|---|---|---|\n| Adjustiertes R² | `summary(fit)$adj.r.squared` | höher |\n| AIC | `AIC(fit1, fit2)` | **tiefer** |\n| F-Test (verschachtelte Modelle, **nicht im Kurs**) | `anova(fit_klein, fit_gross)` | p ≤ α: das grössere Modell ist signifikant besser |\n\n**AIC** (Akaike-Informationskriterium) bewertet, wie gut ein Modell passt, und bestraft jeden zusätzlichen Parameter. Der Wert selbst sagt nichts, nur der Vergleich zwischen Modellen auf **denselben Daten** mit **derselben Zielvariable**.\n\n**anova()** (Zusatz über den Kurs hinaus) funktioniert nur, wenn das kleine Modell im grossen enthalten ist (z.B. `preis ~ wandflaeche` in `preis ~ wandflaeche + typ`). Es testet H₀: «die zusätzlichen Variablen bringen nichts». Für einen Faktor mit mehreren Stufen ist das der richtige Test für die ganze Variable, nicht die einzelnen Dummy-p-Werte.\n\n**Variablenselektion:** Ist eine Variable nicht signifikant, entfernt man sie und rechnet das Modell neu. Danach mit R²adj und AIC prüfen, ob das reduzierte Modell gleich gut oder besser ist. Immer nur eine Variable aufs Mal entfernen.",
       "code": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nm1 <- lm(preis ~ wandflaeche, data = kisten)\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\n\nsummary(m1)$adj.r.squared\nsummary(m2)$adj.r.squared\nAIC(m1, m2)\nanova(m1, m2)"
     },
     {
@@ -59,7 +59,7 @@
     },
     {
       "title": "10. Vorgehen an der Prüfung",
-      "body": "Eine Regressionsaufgabe läuft fast immer gleich ab:\n\n- Daten einlesen und mit `str()` prüfen. Kategoriale Variablen mit `factor()` umwandeln.\n- Volles Modell mit `lm()` rechnen und `summary()` lesen.\n- Koeffizienten sachlogisch interpretieren: «Pro zusätzlicher Einheit x … steigt/sinkt y um …, bei sonst gleichen Werten.» Bei Dummies: «… im Vergleich zur Referenzkategorie».\n- Nicht signifikante Variablen einzeln entfernen, neues Modell rechnen.\n- Modelle mit R²adj (höher besser) und AIC (tiefer besser) vergleichen, bei verschachtelten Modellen auch `anova()`.\n- VIF prüfen, wenn sich Prädiktoren ähneln.\n- Residuen-Plots anschauen.\n- Eine Empfehlung in 2 bis 3 Sätzen formulieren, in der Sprache der Fragestellung (z.B. für den CEO).\n\nDie Datensätze `kisten` und `werbemix` sind in dieser App **nachgebaut**: gleiche Spalten wie im Kurs, aber künstliche Werte. Der Code funktioniert in RStudio mit den echten Dateien genau gleich, die Zahlen sind dort anders. `read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")` liefert hier die nachgebaute Version."
+      "body": "Eine Regressionsaufgabe läuft fast immer gleich ab:\n\n- Daten einlesen und mit `str()` prüfen. Kategoriale Variablen mit `factor()` umwandeln.\n- Volles Modell mit `lm()` rechnen und `summary()` lesen.\n- Koeffizienten sachlogisch interpretieren: «Pro zusätzlicher Einheit x … steigt/sinkt y um …, bei sonst gleichen Werten.» Bei Dummies: «… im Vergleich zur Referenzkategorie».\n- Nicht signifikante Variablen einzeln entfernen, neues Modell rechnen.\n- Modelle mit R²adj (höher besser) und AIC (tiefer besser) vergleichen, bei verschachtelten Modellen optional `anova()` (Zusatz, nicht Kursstoff).\n- VIF prüfen, wenn sich Prädiktoren ähneln.\n- Residuen-Plots anschauen.\n- Eine Empfehlung in 2 bis 3 Sätzen formulieren, in der Sprache der Fragestellung (z.B. für den CEO).\n\nDie Datensätze `kisten` und `werbemix` sind in dieser App **nachgebaut**: gleiche Spalten wie im Kurs, aber künstliche Werte. Der Code funktioniert in RStudio mit den echten Dateien genau gleich, die Zahlen sind dort anders. `read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")` liefert hier die nachgebaute Version."
     }
   ],
   "exercises": [
@@ -134,13 +134,13 @@
       "starter": "",
       "solution": "m_voll <- lm(umsatz ~ tv + radio + print, data = werbemix)\nm_red <- lm(umsatz ~ tv + radio, data = werbemix)\nAIC(m_voll, m_red)",
       "hint": "AIC(m_voll, m_red) mit beiden Modellen als Argumente.",
-      "check": ".res$AIC"
+      "check": "sort(unname(.res$AIC))"
     },
     {
       "id": "b7-code-anova",
       "type": "code",
-      "title": "F-Test für den Kistentyp",
-      "prompt": "Ist der Kistentyp notwendig? Vergleiche `m1` (nur Wandfläche) und `m2` (mit Typ) mit `anova()` und gib nur den p-Wert des F-Tests aus.",
+      "title": "Zusatz: F-Test für den Kistentyp",
+      "prompt": "Zusatz über den Kurs hinaus: Ist der Kistentyp notwendig? Vergleiche `m1` (nur Wandfläche) und `m2` (mit Typ) mit `anova()` und gib nur den p-Wert des F-Tests aus.",
       "starter": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nm1 <- lm(preis ~ wandflaeche, data = kisten)\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\n",
       "solution": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nm1 <- lm(preis ~ wandflaeche, data = kisten)\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\nanova(m1, m2)$\"Pr(>F)\"[2]",
       "hint": "anova(m1, m2) zeigt eine Tabelle. Der p-Wert steht in der Spalte Pr(>F), zweite Zeile: anova(m1, m2)$\"Pr(>F)\"[2]."
@@ -152,7 +152,8 @@
       "prompt": "Berechne 99%-Konfidenzintervalle für die Koeffizienten des reduzierten Werbemix-Modells `umsatz ~ tv + radio`.",
       "starter": "",
       "solution": "m_red <- lm(umsatz ~ tv + radio, data = werbemix)\nconfint(m_red, level = 0.99)",
-      "hint": "confint(fit, level = 0.99)"
+      "hint": "confint(fit, level = 0.99)",
+      "check": "sort(as.numeric(.res))"
     },
     {
       "id": "b7-code-interaktion",
@@ -161,7 +162,8 @@
       "prompt": "Rechne mit `mtcars` das Modell für `mpg` mit `wt`, dem Getriebe `am` als Faktor und ihrer Interaktion. Gib die Koeffizienten aus.",
       "starter": "",
       "solution": "fit <- lm(mpg ~ wt * factor(am), data = mtcars)\ncoef(fit)",
-      "hint": "Der Stern macht Haupteffekte plus Interaktion: lm(mpg ~ wt * factor(am), data = mtcars)."
+      "hint": "Der Stern macht Haupteffekte plus Interaktion: lm(mpg ~ wt * factor(am), data = mtcars).",
+      "check": "sort(unname(.res))"
     },
     {
       "id": "b7-code-quadratisch",
@@ -170,13 +172,14 @@
       "prompt": "Der eingebaute Datensatz `cars` enthält Geschwindigkeit (`speed`) und Bremsweg (`dist`). Rechne das quadratische Modell `dist ~ speed + speed²` und gib die Koeffizienten aus.",
       "starter": "",
       "solution": "fit <- lm(dist ~ speed + I(speed^2), data = cars)\ncoef(fit)",
-      "hint": "Das Quadrat muss in I() stehen: I(speed^2)."
+      "hint": "Das Quadrat muss in I() stehen: I(speed^2).",
+      "check": "sort(unname(.res))"
     },
     {
       "id": "b7-code-log",
       "type": "code",
       "title": "Log-Transformation",
-      "prompt": "Im eingebauten Datensatz `trees` steht das Holzvolumen (`Volume`) und der Stammumfang (`Girth`). Rechne das Modell log(Volume) erklärt durch log(Girth) und gib das adjustierte R² aus.",
+      "prompt": "Im eingebauten Datensatz `trees` steht das Holzvolumen (`Volume`) und der Stammdurchmesser (`Girth`). Rechne das Modell log(Volume) erklärt durch log(Girth) und gib das adjustierte R² aus.",
       "starter": "",
       "solution": "fit <- lm(log(Volume) ~ log(Girth), data = trees)\nsummary(fit)$adj.r.squared",
       "hint": "Transformationen schreibt man direkt in die Formel: lm(log(Volume) ~ log(Girth), data = trees)."
@@ -292,13 +295,13 @@
         "Beide gleich, der Unterschied ist kleiner als 1"
       ],
       "answer": 2,
-      "explanation": "Beim AIC ist **tiefer besser**. m_red hat den tieferen Wert, obwohl es einen Parameter weniger hat. Die Spalte df zählt die geschätzten Parameter inklusive σ.",
+      "explanation": "Beim AIC ist **tiefer besser**. m_red hat den tieferen AIC und braucht erst noch einen Parameter weniger. Die Spalte df zählt die geschätzten Parameter inklusive σ.",
       "output": "       df      AIC\nm_voll  5 192.6589\nm_red   4 190.8072"
     },
     {
       "id": "b7-out-anova",
       "type": "output",
-      "title": "Output lesen: F-Test",
+      "title": "Zusatz: Output lesen: F-Test",
       "code": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nm1 <- lm(preis ~ wandflaeche, data = kisten)\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\nanova(m1, m2)",
       "prompt": "Was folgt aus diesem Output?",
       "options": [
