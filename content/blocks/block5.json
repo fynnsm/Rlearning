@@ -44,7 +44,7 @@
     },
     {
       "title": "7. Benötigte Stichprobengrösse",
-      "body": "Umgekehrte Frage: Wie gross muss n sein, damit das KI höchstens eine Fehlermarge **e** (halbe Breite) hat? Die Formel der Fehlermarge wird nach n aufgelöst. Danach immer **aufrunden**.\n\n**Mittelwert** (σ bekannt oder geschätzt):\n\nn = (z · σ / e)²\n\n**Anteil**:\n\nn = (z / e)² · h · (1 − h)\n\nKennt man h noch nicht, nimmt man den ungünstigsten Fall h = 0.5. Dann ist h · (1 − h) = 0.25 maximal und n = (z / (2e))².\n\nBeispiel Umfrage: ±3 Prozentpunkte bei 95 % braucht n = (1.96 / 0.06)² = 1068 Personen. Das ist die bekannte Grösse vieler Meinungsumfragen.\n\nIn DescTools gibt `BinomCIn(p = 0.5, width = 0.06)` dasselbe. Achtung: `width` ist dort die **ganze** Breite des KI, also 2 · e.",
+      "body": "Umgekehrte Frage: Wie gross muss n sein, damit das KI höchstens eine Fehlermarge **e** (halbe Breite) hat? Die Formel der Fehlermarge wird nach n aufgelöst. Danach immer **aufrunden**.\n\n**Mittelwert** (σ bekannt oder geschätzt):\n\nn = (z · σ / e)²\n\n**Anteil**:\n\nn = (z / e)² · h · (1 − h)\n\nKennt man h noch nicht, nimmt man den ungünstigsten Fall h = 0.5. Dann ist h · (1 − h) = 0.25 maximal und n = (z / (2e))².\n\nBeispiel Umfrage: ±3 Prozentpunkte bei 95 % braucht n = (1.96 / 0.06)² = 1068 Personen. Das ist die bekannte Grösse vieler Meinungsumfragen.\n\nIn DescTools gibt `BinomCIn(p = 0.5, width = 0.06)` fast dasselbe (rund 1063 statt 1068, weil es die Wilson-Formel nutzt und nicht aufrundet). Für die Prüfung gilt die Handformel mit Aufrunden. Achtung: `width` ist dort die **ganze** Breite des KI, also 2 · e.",
       "code": "z <- qnorm(0.975)\n\n# Mittelwert: sigma = 15, Fehlermarge e = 2\nceiling((z * 15 / 2)^2)\n\n# Anteil, ungünstigster Fall, e = 0.03\nceiling((z / (2 * 0.03))^2)\nBinomCIn(p = 0.5, width = 0.06)"
     },
     {
@@ -191,7 +191,7 @@
       "prompt": "Eine Umfrage soll den Anteil auf ±3 Prozentpunkte genau schätzen (95 %). Über den Anteil weiss man noch nichts. Wie viele Personen braucht es?",
       "starter": "",
       "solution": "ceiling((qnorm(0.975) / (2 * 0.03))^2)",
-      "hint": "Ungünstigster Fall h = 0.5: n = (z / (2e))². Oder BinomCIn(p = 0.5, width = 0.06)."
+      "hint": "Ungünstigster Fall h = 0.5: n = (z / (2e))². Oder BinomCIn(p = 0.5, width = 0.06) (gibt im echten DescTools rund 1063, die Handformel 1068)."
     },
     {
       "id": "b5-code-n-anteil-h",
