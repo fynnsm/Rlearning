@@ -564,7 +564,8 @@ code { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 /* Übersicht: zwei Spalten, damit acht Blöcke aufgehen */
 .grid.blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .block-card ul { columns: 2; column-gap: 1.5rem; }
-.block-card li { break-inside: avoid; }
+.block-card li { break-inside: avoid; border-top: 0; padding: 0.22rem 0 0.22rem 0.85rem; position: relative; line-height: 1.35; }
+.block-card li::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 5px; height: 5px; border-radius: 50%; background: var(--c); opacity: 0.55; }
 .badge {
   display: inline-block; vertical-align: 0.05em;
   margin-left: 0.35rem; padding: 0.12rem 0.5rem;
@@ -649,6 +650,22 @@ pre.r-call { margin: 0 0 0.35rem; white-space: pre-wrap; }
   .editor-bar .btn { padding: 0.42rem 0.7rem; }
   .pager { grid-template-columns: 1fr; }
   .pager-link.next { grid-column: 1; }
+}
+
+.icon-link {
+  display: grid; place-items: center;
+  width: 34px; height: 34px; border-radius: 50%;
+  color: var(--muted); flex: none;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.icon-link:hover { background: var(--fill); color: var(--text); }
+.icon-link.active { background: var(--fill-strong); color: var(--text); }
+.top .r-status + .icon-link { margin-left: -0.75rem; }
+@media (max-width: 720px) {
+  .top { flex-wrap: wrap; }
+  .top .r-status { margin-left: auto; width: auto; font-size: 0; gap: 0; }
+  .top .r-status::before { width: 8px; height: 8px; }
+  .top .r-status + .icon-link { margin-left: 0; }
 }
 
 /* ---------- Bewegung reduzieren ---------- */

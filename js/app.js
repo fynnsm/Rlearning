@@ -582,7 +582,7 @@ async function route() {
     view = h(`<section><p>Inhalt konnte nicht geladen werden: ${esc(e.message)}</p></section>`);
   }
   app.replaceChildren(view);
-  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#/' + (parts[0] === 'block' ? '' : parts[0])));
+  document.querySelectorAll('.nav a, .top .icon-link').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#/' + (parts[0] === 'block' ? '' : parts[0])));
   window.scrollTo(0, 0);
 }
 
