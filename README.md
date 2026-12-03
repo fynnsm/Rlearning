@@ -4,7 +4,7 @@ Lern-App für den HWZ-Kurs **Data Analytics** (BDA-A25). Theorie, Beispiele und 
 
 ## Was drin ist
 
-- **Blöcke 1–7** als Übersicht. Block 3 (Grundlagen Signifikanztests, Binomialtest) ist fertig, die anderen folgen.
+- **Blöcke 1–7** als Übersicht. Block 2 (Bivariate Datenanalyse) und Block 3 (Grundlagen Signifikanztests, Binomialtest) sind fertig, die anderen folgen.
 - **Theorie** mit Code-Beispielen, die man direkt ausführen und verändern kann (inkl. Plots).
 - **Drei Übungstypen:**
   - *Code*: Du schreibst R-Code, die App vergleicht dein Ergebnis automatisch mit der Musterlösung.
@@ -72,7 +72,7 @@ Der Test prüft, dass jede Musterlösung läuft und die Prüfung besteht, dass e
 
 ## DescTools
 
-DescTools lässt sich in webR derzeit nicht laden (die Abhängigkeit `rootSolve` fehlt dort). `library(DescTools)` gibt im Browser deshalb nur einen Hinweis aus. Die im Kurs wichtigsten Funktionen `MeanCI`, `BinomCI`, `BinomCIn`, `CramerV` und `Freq` sind in `js/prelude.R` mit Base R nachgebaut. Für `Desc`, `RelRisk`, `VIF` usw. braucht es weiterhin RStudio.
+DescTools lässt sich in webR derzeit nicht laden (die Abhängigkeit `rootSolve` fehlt dort). `library(DescTools)` gibt im Browser deshalb nur einen Hinweis aus. Die im Kurs wichtigsten Funktionen `MeanCI`, `BinomCI`, `BinomCIn`, `CramerV`, `ContCoef`, `RelRisk`, `OddsRatio` und `Freq` sind in `js/prelude.R` mit Base R nachgebaut. Für `Desc`, `PercTable`, `VIF` usw. braucht es weiterhin RStudio.
 
 Excel-Dateien von signorell.net (`read_xlsx`) können im Browser noch nicht geladen werden. Das kommt mit den Blöcken, die Datensätze brauchen.
 

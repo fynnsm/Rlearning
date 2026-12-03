@@ -39,6 +39,40 @@ CramerV <- function(x, y = NULL) {
   unname(sqrt(chi / (sum(x) * (min(dim(x)) - 1))))
 }
 
+# Block 2: Zusammenhangsmasse fuer Kreuztabellen (DescTools-Ersatz).
+# Zeilen = Exposition (ja zuerst), Spalten = Ereignis (ja zuerst).
+.rl_2x2 <- function(x, y) {
+  if (!is.null(y)) x <- table(x, y)
+  x <- as.matrix(x)
+  if (!all(dim(x) == 2)) stop("es braucht eine 2x2-Tabelle")
+  x
+}
+
+RelRisk <- function(x, y = NULL, conf.level = NA, ...) {
+  x <- .rl_2x2(x, y)
+  rr <- (x[1, 1] / sum(x[1, ])) / (x[2, 1] / sum(x[2, ]))
+  if (is.na(conf.level)) return(unname(rr))
+  # Konfidenzintervall nach der Wald-Methode (log-Skala)
+  se <- sqrt(1 / x[1, 1] - 1 / sum(x[1, ]) + 1 / x[2, 1] - 1 / sum(x[2, ]))
+  z <- qnorm(1 - (1 - conf.level) / 2)
+  c("rel. risk" = rr, lwr.ci = rr * exp(-z * se), upr.ci = rr * exp(z * se))
+}
+
+OddsRatio <- function(x, y = NULL, conf.level = NA, ...) {
+  x <- .rl_2x2(x, y)
+  or <- (x[1, 1] * x[2, 2]) / (x[1, 2] * x[2, 1])
+  if (is.na(conf.level)) return(unname(or))
+  se <- sqrt(sum(1 / x))
+  z <- qnorm(1 - (1 - conf.level) / 2)
+  c("odds ratio" = or, lwr.ci = or * exp(-z * se), upr.ci = or * exp(z * se))
+}
+
+ContCoef <- function(x, y = NULL) {
+  if (!is.null(y)) x <- table(x, y)
+  chi <- suppressWarnings(chisq.test(x, correct = FALSE)$statistic)
+  unname(sqrt(chi / (chi + sum(x))))
+}
+
 Freq <- function(x, breaks = NULL, right = TRUE) {
   if (!is.null(breaks)) x <- cut(x, breaks = breaks, right = right)
   tab <- table(x)

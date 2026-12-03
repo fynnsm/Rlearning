@@ -42,11 +42,15 @@
       ["tab <- table(d$a, d$b)", "Kreuztabelle"],
       ["proportions(tab); proportions(tab, margin = 1)", "Relative, zeilenweise bedingte Häufigkeiten (margin = 2: spaltenweise)"],
       ["addmargins(tab)", "Randsummen"],
-      ["CramerV(tab)", "Cramér's V (0 = kein, 1 = perfekter Zusammenhang)"],
-      ["DescTools::RelRisk(tab); DescTools::OddsRatio(tab)", "Relatives Risiko, Odds Ratio (nur RStudio)"],
+      ["m <- matrix(c(a, c, b, d), nrow = 2, dimnames = list(...))", "Tabelle eintippen (wird spaltenweise gefüllt)"],
+      ["CramerV(tab); ContCoef(tab)", "Cramér's V (0 = kein, 1 = perfekter Zusammenhang), Kontingenzkoeffizient"],
+      ["RelRisk(tab); OddsRatio(tab)", "Relatives Risiko [a/(a+b)] / [c/(c+d)], Odds Ratio (a·d)/(b·c); Zeilen = Exposition"],
+      ["cov(x, y)", "Kovarianz (abhängig von den Einheiten)"],
       ["cor(x, y)", "Korrelation nach Pearson"],
+      ["cor(d)", "Korrelationsmatrix aller Zahlenspalten"],
       ["cor(x, y, method = \"spearman\")", "Rangkorrelation nach Spearman"],
-      ["plot(x, y); mosaicplot(tab); barplot(tab)", "Grafiken"]
+      ["plot(y ~ x, data = d); boxplot(y ~ gruppe, data = d)", "Streudiagramm, Boxplot nach Gruppen"],
+      ["barplot(tab, beside = TRUE, legend = TRUE); mosaicplot(tab)", "Gruppierte Balken, Mosaikplot"]
     ]
   },
   {

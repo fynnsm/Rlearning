@@ -11,7 +11,7 @@
     "title": "Bivariate Datenanalyse",
     "date": "2026-10-13",
     "topics": ["Kreuztabellen und bedingte Häufigkeiten", "Relatives Risiko, Odds Ratio", "Cramér's V", "Korrelation nach Pearson und Spearman", "Grafiken"],
-    "ready": false
+    "ready": true
   },
   {
     "id": 3,
