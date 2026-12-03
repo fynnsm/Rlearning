@@ -82,6 +82,92 @@ Freq <- function(x, breaks = NULL, right = TRUE) {
              cumperc = round(cumsum(as.vector(prop.table(tab))), 3))
 }
 
+# ---- Datensaetze aus dem Kurs (nachgebaut) -------------------------------
+# Die Excel-Dateien von signorell.net lassen sich im Browser nicht laden.
+# Diese Datensaetze haben dieselben Spalten wie im Kurs, die Werte sind aber
+# kuenstlich erzeugt. Die Zahlen weichen deshalb vom Buch ab.
+.rl_daten <- new.env()
+
+# Block 7, Uebung 19.10.3: Preis einer Kiste (CHF), Wandflaeche (m2), Kistentyp
+.rl_daten$kisten <- data.frame(
+  preis = c(43.52, 38.37, 53.31, 50.77, 41.24, 72.29, 40.01, 63.79, 36.16, 44.45,
+    29.13, 37.26, 71.73, 38.52, 17.23, 33.33, 36.66, 31.19, 64.04, 72, 65.37,
+    56.04, 45.73, 68.11, 48.43, 14.78, 22.35, 55.54, 40.97, 36.45, 45.6, 9.43,
+    61.03, 22.93, 52.98, 58.66, 52.44, 42.7, 71.95, 27.99, 56.02, 39.87,
+    57.67, 32.24, 67.03, 20.78, 65.27, 41.32, 76.03, 44.33, 51.08, 41.69, 40,
+    59.35, 45.58, 52.16, 33.7, 57.62, 27.13, 55.41),
+  wandflaeche = c(1.8, 3.42, 4.77, 4.41, 3.63, 4.23, 3.24, 3.31, 2.55, 3.01, 2.29, 3.93,
+    5.17, 4.03, 1.5, 3.75, 3.11, 3.08, 4.04, 5.65, 5.42, 5.37, 2.06, 4.66,
+    2.82, 1.21, 1.29, 4.76, 2.61, 2.97, 2.59, 0.84, 5.54, 1.75, 4.56, 3.77,
+    3.61, 2.65, 5.09, 1.77, 2.86, 3.33, 3.38, 2.81, 4.14, 2.59, 5.77, 1.02,
+    4.78, 1.86, 4.36, 2.86, 1.1, 4.63, 4.05, 4.07, 3.74, 4.9, 1.76, 5.13),
+  typ = c("Metall", "Karton", "Karton", "Karton", "Karton", "Metall", "Karton",
+    "Metall", "Karton", "Holz", "Karton", "Karton", "Metall", "Karton",
+    "Holz", "Karton", "Holz", "Karton", "Metall", "Karton", "Holz", "Karton",
+    "Metall", "Metall", "Metall", "Karton", "Holz", "Holz", "Metall",
+    "Karton", "Holz", "Karton", "Karton", "Karton", "Karton", "Metall",
+    "Holz", "Metall", "Metall", "Holz", "Metall", "Karton", "Metall", "Holz",
+    "Metall", "Karton", "Karton", "Metall", "Metall", "Metall", "Holz",
+    "Holz", "Metall", "Holz", "Holz", "Karton", "Karton", "Karton", "Karton",
+    "Karton")
+)
+
+# Block 7, Uebung 19.10.2: Umsatz (1000 Stueck), Werbeausgaben (1000 CHF)
+.rl_daten$werbemix <- data.frame(
+  umsatz = c(13.3, 10.8, 15, 10.5, 18.9, 6.7, 19.3, 21, 21.2, 15.1, 15.2, 25.6, 19.3,
+    17.3, 12.2, 15.4, 9.7, 20.1, 24.1, 20.8, 11.8, 16.9, 18.4, 12.7, 3.8,
+    11.2, 12.5, 13.9, 14.1, 13.9, 16.5, 9.2, 18.8, 24.6, 14.4, 12.1, 9.6,
+    11.1, 15.6, 11.9, 15.7, 8.8, 15.4, 8.4, 18, 26.8, 7.8, 12.9, 17.9, 13.7),
+  tv = c(216, 81.4, 123, 36.5, 289, 13.2, 176.5, 231.7, 263.3, 21.9, 201.7, 264.7,
+    268.3, 174.2, 182.1, 115.7, 113.6, 181.5, 261, 207.4, 49.7, 168.6, 206.6,
+    163.1, 35.2, 189.8, 19.2, 143.8, 105.7, 193.7, 132.7, 127.5, 276.4, 244.5,
+    166.6, 41.1, 141.8, 25.1, 230, 34.3, 185, 76.7, 290.4, 185.3, 195.5,
+    276.5, 52.9, 105.4, 222.4, 207.4),
+  radio = c(6, 16.7, 48, 29.7, 17.3, 20.7, 33.5, 36, 33.7, 44.2, 23.5, 42.7, 30.8,
+    40.6, 5.8, 38.9, 1.1, 40.9, 45.9, 46.3, 23.4, 29.6, 32.6, 13.2, 7, 0.1,
+    47.3, 23.9, 42.1, 19, 32.4, 1.3, 14.3, 47.9, 5.6, 39.8, 4.3, 30.5, 3.9,
+    49.8, 20, 22, 5.5, 1.4, 29.2, 45.4, 26.3, 30, 40.2, 16.9),
+  print = c(51, 4.2, 3.8, 2, 51.8, 12.3, 53.6, 46.3, 50, 10.1, 37.8, 53, 54.9, 29.3,
+    30.9, 32.2, 52.7, 50.6, 79.6, 40.8, 8.8, 26, 20.1, 43.2, 36.1, 48, 24, 31,
+    21.4, 48.1, 29.7, 21.2, 71.3, 74.8, 49.8, 2, 39.7, 12.4, 39, 30.4, 30.4,
+    15.8, 78.4, 59.4, 41.8, 44.6, 18.7, 21.7, 23.3, 48.8)
+)
+
+for (.n in ls(.rl_daten)) assign(.n, get(.n, envir = .rl_daten))
+rm(.n)
+
+# Ersatz fuer readxl::read_xlsx: liefert die nachgebauten Kurs-Datensaetze,
+# z.B. read_xlsx("http://www.signorell.net/buch/kisten.xlsx").
+read_xlsx <- function(path, ...) {
+  name <- sub("\\.xlsx?$", "", basename(path))
+  if (exists(name, envir = .rl_daten, inherits = FALSE)) return(get(name, envir = .rl_daten))
+  stop("'", basename(path), "' gibt es im Browser nicht. Verfügbar: ",
+       paste0(ls(.rl_daten), ".xlsx", collapse = ", "))
+}
+read_excel <- read_xlsx
+
+# Varianzinflationsfaktor wie DescTools::VIF (bzw. car::vif). Bei Faktoren mit
+# mehreren Stufen kommt wie im Original der verallgemeinerte VIF (GVIF).
+VIF <- function(mod) {
+  v <- vcov(mod)
+  asgn <- attr(model.matrix(mod), "assign")
+  if (names(coef(mod))[1] == "(Intercept)") { v <- v[-1, -1]; asgn <- asgn[-1] }
+  terme <- labels(terms(mod))
+  if (length(terme) < 2) stop("Das Modell braucht mindestens 2 Prädiktoren.")
+  R <- cov2cor(v)
+  detR <- det(R)
+  res <- matrix(0, length(terme), 3,
+                dimnames = list(terme, c("GVIF", "Df", "GVIF^(1/(2*Df))")))
+  for (i in seq_along(terme)) {
+    s <- which(asgn == i)
+    res[i, 1] <- det(as.matrix(R[s, s])) * det(as.matrix(R[-s, -s])) / detR
+    res[i, 2] <- length(s)
+  }
+  if (all(res[, 2] == 1)) return(res[, 1])
+  res[, 3] <- res[, 1]^(1 / (2 * res[, 2]))
+  res
+}
+
 library <- function(package, ...) {
   pkg <- as.character(substitute(package))
   if (pkg %in% c("DescTools", "DescToolsX", "readxl")) {
