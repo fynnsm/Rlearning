@@ -59,7 +59,27 @@ export function dueIds(allIds) {
   });
 }
 
+// Ganzen Fortschritt loeschen (alle Bloecke, Trainer und Wiederholungen).
 export function reset() {
   state = { items: {} };
   save();
+}
+
+// Fortschritt nur fuer bestimmte Aufgaben loeschen, z.B. einen Block.
+// Gibt zurueck, wie viele Eintraege entfernt wurden.
+export function resetIds(ids) {
+  let n = 0;
+  for (const id of ids) {
+    if (id in state.items) {
+      delete state.items[id];
+      n++;
+    }
+  }
+  if (n) save();
+  return n;
+}
+
+// Anzahl Aufgaben mit gespeichertem Fortschritt (optional nur aus ids).
+export function countStored(ids) {
+  return ids ? ids.filter((id) => id in state.items).length : Object.keys(state.items).length;
 }
