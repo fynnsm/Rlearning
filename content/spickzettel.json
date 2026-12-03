@@ -22,10 +22,17 @@
       ["sd(x); var(x); IQR(x); range(x)", "Streuungsmasse"],
       ["DescTools::Desc(x)", "Alles auf einmal (nur RStudio)"],
       ["Freq(x, breaks = seq(30, 100, 10))", "Klassierte Häufigkeitstabelle"],
+      ["prop.table(table(x))", "Relative Häufigkeiten"],
+      ["cut(x, breaks = c(30, 50, 70, 100))", "Metrische Werte in Klassen (a,b] einteilen"],
       ["hist(x); boxplot(x)", "Histogramm, Boxplot"],
       ["plot(ecdf(x))", "Empirische Verteilungsfunktion"],
+      ["ecdf(x)(60); mean(x <= 60)", "F(60): Anteil der Werte ≤ 60"],
+      ["mean(abs(x - mean(x)))", "Mittlere absolute Abweichung (DescTools: MeanAD)"],
+      ["boxplot.stats(x)$out", "Ausreisser (ausserhalb 1.5 × IQR)"],
+      ["mean(x, na.rm = TRUE)", "Fehlende Werte (NA) weglassen"],
       ["tapply(d$lohn, d$geschlecht, mean)", "Kennzahl pro Gruppe"],
-      ["aggregate(lohn ~ geschlecht, data = d, FUN = mean)", "Kennzahl pro Gruppe (Formel)"]
+      ["aggregate(lohn ~ geschlecht, data = d, FUN = mean)", "Kennzahl pro Gruppe (Formel)"],
+      ["boxplot(lohn ~ geschlecht, data = d)", "Boxplots nach Gruppe"]
     ]
   },
   {
