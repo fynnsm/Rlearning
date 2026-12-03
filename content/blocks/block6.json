@@ -328,7 +328,7 @@
       "code": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\nfit <- lm(einkommen ~ kuehe, data = farmer)\nconfint(fit)",
       "prompt": "Wie interpretierst du die Zeile `kuehe`?",
       "options": [
-        "Pro zusätzlicher Kuh steigt das Einkommen im Mittel um 12 bis 28 Dollar (95 % Konfidenz).",
+        "Pro zusätzlicher Kuh steigt das Einkommen im Mittel um 12 bis 28 Einheiten von einkommen (95 % Konfidenz).",
         "95 % der Betriebe haben zwischen 12 und 28 Kühe.",
         "Das Einkommen liegt mit 95 % Wahrscheinlichkeit zwischen 12 und 28.",
         "Die Steigung ist nicht signifikant, weil das Intervall breit ist."
