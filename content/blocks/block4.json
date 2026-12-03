@@ -24,7 +24,7 @@
     },
     {
       "title": "3. Einstichproben-t-Test mit t.test()",
-      "body": "Liegen die Rohdaten vor, erledigt `t.test()` alles in einem Schritt:\n\n`t.test(x, mu = μ₀, alternative = \"two.sided\")`\n\n- `x`: der Vektor mit den Messwerten\n- `mu`: der Vergleichswert unter H₀\n- `alternative`: `\"two.sided\"` (Standard), `\"less\"` oder `\"greater\"`, genau wie bei `binom.test()`\n\nIn der Ausgabe findest du:\n\n- `t = …`: die Teststatistik\n- `df = …`: die Freiheitsgrade (n − 1)\n- `p-value = …`: der p-Wert\n- `alternative hypothesis`: welche Hₐ getestet wurde\n- `95 percent confidence interval`: KI für den wahren Mittelwert\n- `mean of x`: der Stichprobenmittelwert x̄\n\nEinzelne Teile holst du wie gewohnt mit `$`: `erg$statistic`, `erg$p.value`, `erg$conf.int`, `erg$estimate`.\n\n**Beispiel Brauerei:** Eine Abfüllanlage soll 330 ml in die Flaschen füllen. Man misst 12 Flaschen und prüft zweiseitig, ob der Mittelwert vom Sollwert abweicht.",
+      "body": "Liegen die Rohdaten vor, erledigt `t.test()` alles in einem Schritt:\n\n`t.test(x, mu = μ₀, alternative = \"two.sided\")`\n\n- `x`: der Vektor mit den Messwerten\n- `mu`: der Vergleichswert unter H₀\n- `alternative`: `\"two.sided\"` (Standard), `\"less\"` oder `\"greater\"`, genau wie bei `binom.test()`\n\nIn der Ausgabe findest du:\n\n- `t = …`: die Teststatistik\n- `df = …`: die Freiheitsgrade (n − 1)\n- `p-value = …`: der p-Wert\n- `alternative hypothesis`: welche Hₐ getestet wurde\n- `95 percent confidence interval`: KI für den wahren Mittelwert\n- `mean of x`: der Stichprobenmittelwert x̄\n\nEinzelne Teile holst du wie gewohnt mit `$`: `erg$statistic`, `erg$p.value`, `erg$conf.int`, `erg$estimate`.\n\n**Beispiel Abfüllanlage:** Eine Abfüllanlage soll 330 ml in die Flaschen füllen. Man misst 12 Flaschen und prüft zweiseitig, ob der Mittelwert vom Sollwert abweicht.",
       "code": "ml <- c(331.2, 328.4, 329.1, 327.8, 330.5, 328.9,\n        329.6, 327.2, 330.1, 328.7, 329.3, 328.0)\n\nerg <- t.test(ml, mu = 330, alternative = \"two.sided\")\nerg\n\nerg$p.value\nerg$estimate"
     },
     {
@@ -101,7 +101,7 @@
     {
       "id": "b4-code-brauerei",
       "type": "code",
-      "title": "Einstichproben-t-Test: Brauerei",
+      "title": "Einstichproben-t-Test: Abfüllanlage",
       "prompt": "Weicht die mittlere Füllmenge vom Sollwert 330 ml ab? Führe den passenden t-Test mit den Daten in `ml` aus.",
       "starter": "ml <- c(331.2, 328.4, 329.1, 327.8, 330.5, 328.9,\n        329.6, 327.2, 330.1, 328.7, 329.3, 328.0)\n",
       "solution": "ml <- c(331.2, 328.4, 329.1, 327.8, 330.5, 328.9,\n        329.6, 327.2, 330.1, 328.7, 329.3, 328.0)\nt.test(ml, mu = 330)",
@@ -140,7 +140,7 @@
       "id": "b4-code-reflex",
       "type": "code",
       "title": "Ungepaarter t-Test: Lauftraining",
-      "prompt": "Zwölf Babys wurden zufällig auf zwei Gruppen verteilt. Laufen Kinder mit Reflextraining **früher** (Alter in Monaten) als die Kontrollgruppe? Führe den Welch-Test aus und gib den p-Wert aus.",
+      "prompt": "Zwölf Babys wurden zufällig auf zwei Gruppen verteilt. Laufen Kinder mit Reflextraining **früher** (Alter in Monaten) als die Kontrollgruppe? Führe den Welch-Test aus (so, wie R ihn standardmässig rechnet, also ohne `var.equal = TRUE`) und gib den p-Wert aus.",
       "starter": "training  <- c(9, 9.5, 9.75, 10, 13, 9.5)\nkontrolle <- c(11.5, 12, 9, 11.5, 13.25, 13)\n",
       "solution": "training  <- c(9, 9.5, 9.75, 10, 13, 9.5)\nkontrolle <- c(11.5, 12, 9, 11.5, 13.25, 13)\nt.test(training, kontrolle, alternative = \"less\")$p.value",
       "hint": "Zwei verschiedene Gruppen: ungepaart (Standard). Früher = kleineres Alter, und training steht an erster Stelle: alternative = \"less\"."
@@ -213,10 +213,10 @@
       "id": "b4-code-kuendigung",
       "type": "code",
       "title": "Tabelle aus einem Text aufstellen",
-      "prompt": "Von 200 Kundinnen und Kunden mit Newsletter haben 18 gekündigt, von 300 ohne Newsletter 45. Stelle die 2×2-Tabelle auf und teste, ob Kündigung und Newsletter zusammenhängen. Gib den p-Wert aus.",
+      "prompt": "Von 200 Kundinnen und Kunden mit Newsletter haben 18 gekündigt, von 300 ohne Newsletter 54. Stelle die 2×2-Tabelle auf und teste, ob Kündigung und Newsletter zusammenhängen. Gib den p-Wert aus.",
       "starter": "",
-      "solution": "tab <- matrix(c(18, 182,\n                45, 255), nrow = 2, byrow = TRUE)\nchisq.test(tab)$p.value",
-      "hint": "Zeilen: mit / ohne Newsletter. Spalten: gekündigt / nicht gekündigt. 200 − 18 = 182, 300 − 45 = 255. matrix(..., nrow = 2, byrow = TRUE)."
+      "solution": "tab <- matrix(c(18, 182,\n                54, 246), nrow = 2, byrow = TRUE)\nchisq.test(tab)$p.value",
+      "hint": "Zeilen: mit / ohne Newsletter. Spalten: gekündigt / nicht gekündigt. 200 − 18 = 182, 300 − 54 = 246. matrix(..., nrow = 2, byrow = TRUE)."
     },
     {
       "id": "b4-code-prop",

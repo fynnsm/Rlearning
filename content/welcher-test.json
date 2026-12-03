@@ -22,7 +22,7 @@
     },
     {
       "id": "wt-brauerei",
-      "text": "Eine Brauerei füllt Flaschen mit einem Sollwert von 330 ml ab. Man misst bei 45 Flaschen den Inhalt und will wissen, ob der Mittelwert vom Sollwert abweicht.",
+      "text": "Eine Abfüllanlage füllt Flaschen mit einem Sollwert von 330 ml ab. Man misst bei 45 Flaschen den Inhalt und will wissen, ob der Mittelwert vom Sollwert abweicht.",
       "answer": "t1",
       "explanation": "Eine metrische Grösse (ml), eine Stichprobe, Vergleich des Mittelwerts mit einem festen Wert: Einstichproben-t-Test."
     },
