@@ -6,7 +6,7 @@ const app = document.getElementById('app');
 const cache = new Map();
 
 async function loadJSON(path) {
-  if (!cache.has(path)) cache.set(path, fetch(path).then((r) => (r.ok ? r.json() : Promise.reject(new Error(path)))));
+  if (!cache.has(path)) cache.set(path, fetch(path, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(path)))));
   return cache.get(path);
 }
 
@@ -222,14 +222,26 @@ async function pageHome() {
   const blocks = await loadBlocks();
   const all = await loadAllExercises();
   const due = progress.dueIds(all.map((e) => e.id)).length;
+  const ready = blocks.filter((b) => b.ready);
+  const solvedAll = all.filter((e) => progress.isSolved(e.id)).length;
+  const pctAll = all.length ? Math.round((solvedAll / all.length) * 100) : 0;
   const el = h(`
     <section>
       <div class="hero">
-        <h1>R lernen für Data Analytics</h1>
-        <p>Theorie, Beispiele und Übungen zu allen sieben Blöcken des Kurses. Der R-Code läuft direkt hier im Browser, ohne Installation.</p>
-        ${due ? `<a class="btn primary" href="#/wiederholen">${due} Aufgabe${due > 1 ? 'n' : ''} wiederholen</a>` : ''}
+        <div class="hero-text">
+          <h1>R lernen für Data Analytics</h1>
+          <p>Theorie, Beispiele und Übungen zu allen sieben Blöcken des Kurses. Der R-Code läuft direkt hier im Browser, ohne Installation.</p>
+          <div class="hero-actions">
+            ${due ? `<a class="btn primary" href="#/wiederholen">${due} Aufgabe${due > 1 ? 'n' : ''} wiederholen</a>` : ''}
+            <a class="btn ${due ? 'glass' : 'primary'}" href="#/welcher-test">Welcher Test passt?</a>
+          </div>
+        </div>
+        <div class="hero-ring" aria-label="${solvedAll} von ${all.length} Aufgaben gelöst">
+          ${ringSvg(pctAll, 'ring-lg')}
+          <div class="hero-ring-label"><strong>${pctAll}%</strong><span>${solvedAll} von ${all.length} gelöst</span></div>
+        </div>
       </div>
-      <h2 class="section-title">Blöcke</h2>
+      <h2 class="section-title">Blöcke <span class="muted">${ready.length} von ${blocks.length} verfügbar</span></h2>
       <div class="grid blocks"></div>
     </section>`);
   const grid = el.querySelector('.blocks');
@@ -238,20 +250,17 @@ async function pageHome() {
     const solved = exs.filter((e) => progress.isSolved(e.id)).length;
     const pct = exs.length ? Math.round((solved / exs.length) * 100) : 0;
     const date = new Date(b.date).toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' });
-    const C = 125.66; // Umfang des Rings (r = 20)
-    const ring = `
-        <div class="ring-wrap" aria-hidden="true">
-          <svg class="ring ${b.ready && pct ? '' : 'empty'}" viewBox="0 0 52 52" style="--off:${(C * (1 - pct / 100)).toFixed(2)}">
-            <circle class="track" cx="26" cy="26" r="20"/><circle class="value" cx="26" cy="26" r="20"/>
-          </svg>
-          <span class="pct">${b.ready ? pct + '%' : ''}</span>
-        </div>`;
     const card = h(`
-      <a class="card block-card ${b.ready ? '' : 'soon'}" ${b.ready ? `href="#/block/${b.id}"` : 'aria-disabled="true"'}>
-        <div class="block-num">Block ${b.id}</div>
+      <a class="card block-card ${b.ready ? '' : 'soon'}" data-block="${b.id}" ${b.ready ? `href="#/block/${b.id}"` : 'aria-disabled="true"'}>
+        <div class="block-head">
+          <span class="block-icon" aria-hidden="true">${b.id}</span>
+          <div class="ring-wrap" aria-hidden="true">
+            ${ringSvg(b.ready ? pct : 0)}
+            <span class="pct">${b.ready ? pct + '%' : ''}</span>
+          </div>
+        </div>
+        <div class="block-num">Block ${b.id} · ${date}</div>
         <h2>${esc(b.title)}</h2>
-        <div class="muted small date">${date}</div>
-        ${ring}
         <ul>${b.topics.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
         <div class="status">${b.ready
           ? `<strong>${solved} von ${exs.length}</strong> Aufgaben gelöst`
@@ -262,15 +271,23 @@ async function pageHome() {
   return el;
 }
 
+function ringSvg(pct, cls = '') {
+  return `<svg class="ring ${cls} ${pct ? '' : 'empty'}" viewBox="0 0 52 52" style="--off:${100 - pct}">
+    <circle class="track" cx="26" cy="26" r="20" pathLength="100"/><circle class="value" cx="26" cy="26" r="20" pathLength="100"/>
+  </svg>`;
+}
+
 async function pageBlock(id, tab = 'theorie') {
   const meta = (await loadBlocks()).find((b) => b.id === Number(id));
   if (!meta?.ready) return h('<section><p>Dieser Block ist noch nicht verfügbar. <a href="#/">Zurück zur Übersicht</a></p></section>');
   const b = await loadBlock(id);
   const el = h(`
-    <section>
+    <section data-block="${b.id}">
       <a href="#/" class="back">‹ Übersicht</a>
-      <div class="page-kicker">Block ${b.id}</div>
-      <h1>${esc(b.title)}</h1>
+      <div class="block-title" data-block="${b.id}">
+        <span class="block-icon big" aria-hidden="true">${b.id}</span>
+        <div><div class="page-kicker">Block ${b.id}</div><h1>${esc(b.title)}</h1></div>
+      </div>
       <div class="intro">${md(b.intro)}</div>
       <nav class="tabs">
         <a href="#/block/${b.id}/theorie" class="${tab === 'theorie' ? 'active' : ''}">Theorie</a>
