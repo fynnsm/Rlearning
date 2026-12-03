@@ -1,0 +1,84 @@
+{
+  "options": [
+    { "id": "binom", "label": "Binomialtest", "r": "binom.test(x, n, p)" },
+    { "id": "t1", "label": "Einstichproben-t-Test", "r": "t.test(x, mu = ...)" },
+    { "id": "tpaired", "label": "Gepaarter t-Test", "r": "t.test(x, y, paired = TRUE)" },
+    { "id": "tunpaired", "label": "Ungepaarter t-Test", "r": "t.test(wert ~ gruppe, data = d)" },
+    { "id": "chifit", "label": "Chi²-Anpassungstest", "r": "chisq.test(x = beobachtet, p = erwartet)" },
+    { "id": "chiind", "label": "Chi²-Unabhängigkeitstest", "r": "chisq.test(table(a, b))" }
+  ],
+  "scenarios": [
+    {
+      "id": "wt-wein",
+      "text": "Eine Sommelière soll 12 Weinproben einer von 5 Regionen zuordnen. Man will wissen, ob sie besser als zufällig ist.",
+      "answer": "binom",
+      "explanation": "Pro Probe gibt es nur richtig oder falsch, gezählt wird die Anzahl Treffer. Unter H₀ gilt X ~ B(12, 0.2)."
+    },
+    {
+      "id": "wt-phishing",
+      "text": "Früher klickten 31 % auf Phishing-Links. Von 200 neuen Test-Mails wurden 41 angeklickt. Ist die Klickrate gesunken?",
+      "answer": "binom",
+      "explanation": "Ein Anteil (Klick ja/nein) wird mit einem festen Wert verglichen. Das ist ein Binomialtest, linksseitig."
+    },
+    {
+      "id": "wt-brauerei",
+      "text": "Eine Brauerei füllt Flaschen mit einem Sollwert von 330 ml ab. Man misst bei 45 Flaschen den Inhalt und will wissen, ob der Mittelwert vom Sollwert abweicht.",
+      "answer": "t1",
+      "explanation": "Eine metrische Grösse (ml), eine Stichprobe, Vergleich des Mittelwerts mit einem festen Wert: Einstichproben-t-Test."
+    },
+    {
+      "id": "wt-waschmaschine",
+      "text": "Ein Hersteller behauptet, seine Waschmaschine brauche im Mittel weniger als 3.8 l Wasser. In 40 Waschgängen wird der Verbrauch gemessen.",
+      "answer": "t1",
+      "explanation": "Mittelwert einer Messgrösse gegen einen Referenzwert, eine Gruppe: Einstichproben-t-Test (linksseitig)."
+    },
+    {
+      "id": "wt-schlaf",
+      "text": "Zehn Personen schlafen eine Nacht ohne und eine Nacht mit Schlafmittel. Gemessen wird jeweils die Schlafdauer. Wirkt das Mittel?",
+      "answer": "tpaired",
+      "explanation": "Dieselben Personen werden zweimal gemessen. Die Messungen gehören paarweise zusammen: gepaarter t-Test."
+    },
+    {
+      "id": "wt-milch",
+      "text": "Bei 12 Kühen wird die Milchleistung vor und nach einer Futterumstellung gemessen.",
+      "answer": "tpaired",
+      "explanation": "Vorher/nachher an denselben Tieren ergibt Paare. Man testet die Differenzen: gepaarter t-Test."
+    },
+    {
+      "id": "wt-gehalt",
+      "text": "Man vergleicht das Einstiegsgehalt von 60 Absolventinnen und Absolventen der HWZ mit dem von 55 Personen einer anderen Hochschule.",
+      "answer": "tunpaired",
+      "explanation": "Zwei unabhängige Gruppen mit verschiedenen Personen, verglichen wird ein metrischer Mittelwert: ungepaarter t-Test."
+    },
+    {
+      "id": "wt-ab",
+      "text": "Ein Online-Shop zeigt zufällig der Hälfte der Besucher Layout A, der anderen Layout B, und misst die Verweildauer in Sekunden.",
+      "answer": "tunpaired",
+      "explanation": "Jede Person sieht nur ein Layout, die Gruppen sind unabhängig. Die Verweildauer ist metrisch: ungepaarter t-Test."
+    },
+    {
+      "id": "wt-montag",
+      "text": "Eine Firma notiert, an welchem Wochentag Krankmeldungen eingehen. Man will wissen, ob sich die Meldungen gleichmässig auf Montag bis Freitag verteilen.",
+      "answer": "chifit",
+      "explanation": "Eine kategoriale Variable mit mehreren Ausprägungen wird mit einer erwarteten Verteilung (gleichmässig) verglichen: Chi²-Anpassungstest."
+    },
+    {
+      "id": "wt-wuerfel-alle",
+      "text": "Ein Würfel wird 120-mal geworfen. Man prüft, ob alle sechs Augenzahlen gleich häufig vorkommen.",
+      "answer": "chifit",
+      "explanation": "Es geht um alle sechs Kategorien gleichzeitig, nicht nur um die Sechs. Darum Chi²-Anpassungstest. Für nur die Sechs wäre es ein Binomialtest."
+    },
+    {
+      "id": "wt-rauchen",
+      "text": "Man erfasst bei 500 Personen, ob sie rauchen (ja/nein) und ob sie einen Herzinfarkt hatten (ja/nein). Hängen die beiden Merkmale zusammen?",
+      "answer": "chiind",
+      "explanation": "Zwei kategoriale Merkmale in einer Kreuztabelle, gefragt ist nach einem Zusammenhang: Chi²-Unabhängigkeitstest."
+    },
+    {
+      "id": "wt-abo",
+      "text": "Ein Streaming-Dienst will wissen, ob die gewählte Abo-Stufe (Basic, Standard, Premium) mit der Altersgruppe (unter 30, 30–50, über 50) zusammenhängt.",
+      "answer": "chiind",
+      "explanation": "Zwei kategoriale Merkmale, Frage nach Unabhängigkeit: Chi²-Unabhängigkeitstest auf der Kreuztabelle."
+    }
+  ]
+}
