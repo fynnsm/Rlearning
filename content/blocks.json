@@ -25,7 +25,7 @@
     "title": "t-Tests und Chi²-Tests",
     "date": "2026-11-12",
     "topics": ["Einstichproben-t-Test", "Gepaarter und ungepaarter t-Test", "Chi²-Anpassungstest", "Chi²-Unabhängigkeitstest", "Formelschreibweise"],
-    "ready": false
+    "ready": true
   },
   {
     "id": 5,

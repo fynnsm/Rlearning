@@ -72,14 +72,20 @@
     "block": 4,
     "title": "t-Tests und Chi²-Tests",
     "items": [
+      ["(x_quer - mu0) / (s / sqrt(n))", "Teststatistik t von Hand (Einstichprobe)"],
       ["t.test(x, mu = 20, alternative = \"greater\")", "Einstichproben-t-Test"],
-      ["t.test(x = nachher, y = vorher, paired = TRUE)", "Gepaarter t-Test"],
-      ["t.test(wert ~ gruppe, data = d)", "Ungepaarter t-Test (Welch)"],
+      ["t.test(x = nachher, y = vorher, paired = TRUE)", "Gepaarter t-Test (R rechnet x − y)"],
+      ["t.test(wert ~ gruppe, data = d)", "Ungepaarter t-Test (Welch), Formelschreibweise"],
+      ["t.test(x, y, var.equal = TRUE)", "Ungepaart mit gleichen Varianzen, df = n₁ + n₂ − 2"],
       ["qt(0.975, df = n - 1)", "Kritischer t-Wert (zweiseitig, 5 %)"],
-      ["2 * pt(abs(t), df = n - 1, lower.tail = FALSE)", "p-Wert von Hand (zweiseitig)"],
-      ["chisq.test(x = beob, p = c(0.2, 0.3, 0.5))", "Chi²-Anpassungstest"],
-      ["chisq.test(tab)", "Chi²-Unabhängigkeitstest"],
-      ["chisq.test(tab)$expected", "Erwartete Häufigkeiten (alle ≥ 5?)"]
+      ["2 * pt(abs(t), df = n - 1, lower.tail = FALSE)", "p-Wert von Hand (zweiseitig); linksseitig: pt(t, df)"],
+      ["chisq.test(x = beob, p = c(0.2, 0.3, 0.5))", "Chi²-Anpassungstest (ohne p: Gleichverteilung), df = k − 1"],
+      ["chisq.test(tab)", "Chi²-Unabhängigkeitstest, df = (Zeilen − 1) · (Spalten − 1)"],
+      ["chisq.test(tab)$expected", "Erwartete Häufigkeiten (alle ≥ 5?)"],
+      ["pchisq(u, df, lower.tail = FALSE)", "p-Wert Chi² von Hand (immer rechtsseitig)"],
+      ["matrix(c(18, 182, 45, 255), nrow = 2, byrow = TRUE)", "Kreuztabelle aus einem Text eingeben"],
+      ["prop.test(x = c(60, 55), n = c(100, 100))", "Zwei Anteile vergleichen"],
+      ["fisher.test(tab)", "Exakter Test für 2×2-Tafeln mit kleinen Häufigkeiten"]
     ]
   },
   {

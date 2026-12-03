@@ -1,0 +1,602 @@
+{
+  "id": 4,
+  "title": "t-Tests und Chi²-Tests",
+  "intro": "Jetzt wendest du die Testlogik aus Block 3 auf neue Fragen an. Mit dem **t-Test** vergleichst du Mittelwerte: mit einem festen Wert, vorher mit nachher oder zwischen zwei Gruppen. Mit den **Chi²-Tests** prüfst du, ob Häufigkeiten zu einer erwarteten Verteilung passen und ob zwei kategoriale Merkmale zusammenhängen.",
+  "goals": [
+    "Die drei t-Test-Varianten unterscheiden und die passende anhand der Fragestellung wählen",
+    "Die Teststatistik t von Hand berechnen und mit qt() und pt() entscheiden",
+    "Einen Einstichproben-, gepaarten und ungepaarten t-Test mit t.test() rechnen, auch in Formelschreibweise",
+    "Den Output von t.test() vollständig lesen: t, df, p-Wert, Konfidenzintervall, Mittelwerte",
+    "Den Chi²-Anpassungstest von Chi²-Unabhängigkeitstest und Binomialtest abgrenzen",
+    "Eine Kreuztabelle aus einem Text aufstellen und mit chisq.test() testen",
+    "Erwartete Häufigkeiten prüfen und bei Bedarf fisher.test() verwenden"
+  ],
+  "theory": [
+    {
+      "title": "1. Vom Binomialtest zum t-Test",
+      "body": "Der t-Test folgt derselben Logik wie der Binomialtest aus Block 3: Hypothesenpaar aufstellen, Teststatistik berechnen, mit einer Verteilung unter H₀ vergleichen, Testentscheid. Neu ist nur, **was** getestet wird:\n\n- Binomialtest: ein **Anteil** (ja/nein-Merkmal), Modell Binomialverteilung\n- t-Test: ein **Mittelwert** einer metrischen Grösse (Liter, CHF, Stunden), Modell **t-Verteilung**\n\n**Die t-Verteilung** ist glockenförmig und symmetrisch um 0, hat aber dickere Ränder als die Normalverteilung. Sie hat einen Parameter, die **Freiheitsgrade df**. Je grösser df, desto ähnlicher wird sie der Standardnormalverteilung (ab etwa df = 100 praktisch gleich).\n\nWarum nicht einfach die Normalverteilung? Weil wir die Standardabweichung σ nicht kennen und sie mit s aus der Stichprobe schätzen. Diese zusätzliche Unsicherheit machen die dickeren Ränder wett.\n\nR-Funktionen nach der bekannten Namenslogik:\n\n- `pt(q, df)`: P(T ≤ q)\n- `qt(p, df)`: Quantil, z.B. der kritische Wert\n- `dt(x, df)`: Dichte (für Grafiken)",
+      "code": "# t-Verteilungen mit wenigen und vielen Freiheitsgraden\ncurve(dnorm(x), -4, 4, lwd = 2, ylab = \"Dichte\",\n      main = \"Normalverteilung (schwarz) und t-Verteilungen\")\ncurve(dt(x, df = 2), add = TRUE, col = \"firebrick\", lwd = 2)\ncurve(dt(x, df = 10), add = TRUE, col = \"steelblue\", lwd = 2)\n\n# 97.5%-Quantile: bei wenigen df deutlich grösser als 1.96\nqt(0.975, df = c(2, 10, 30, 100))\nqnorm(0.975)"
+    },
+    {
+      "title": "2. Einstichproben-t-Test von Hand",
+      "body": "Ein Waschmaschinenhersteller behauptet, sein Modell brauche im Mittel **weniger als 3.8 l** Wasser pro Waschgang. Bei n = 40 Waschgängen misst man x̄ = 3.71 l und s = 0.22 l.\n\n**Hypothesen** (das zu Zeigende kommt in Hₐ): H₀: μ ≥ 3.8, Hₐ: μ < 3.8, also linksseitig.\n\n**Teststatistik:**\n\nt = (x̄ − μ₀) / (s / √n) = (3.71 − 3.8) / (0.22 / √40) = −2.587\n\nUnter H₀ ist t verteilt nach t mit **df = n − 1 = 39**.\n\n**Kritischer Wert** (linksseitig, α = 5 %): `qt(0.05, df = 39)` = −1.685. Der Ablehnungsbereich ist alles unter −1.685. −2.587 liegt darin, also wird H₀ verworfen. Der Hersteller hat recht.\n\n**p-Wert** statt kritischem Wert:\n\n- linksseitig: `pt(t, df)`\n- rechtsseitig: `pt(t, df, lower.tail = FALSE)`\n- zweiseitig: `2 * pt(abs(t), df, lower.tail = FALSE)`\n\nDiesen Weg brauchst du, wenn nur x̄, s und n gegeben sind, aber keine Rohdaten. `t.test()` braucht immer die einzelnen Messwerte.",
+      "code": "x_quer <- 3.71; s <- 0.22; n <- 40; mu0 <- 3.8\n\nt <- (x_quer - mu0) / (s / sqrt(n))\nt\n\n# Kritischer Wert (linksseitig, alpha = 5 %)\nqt(0.05, df = n - 1)\n\n# p-Wert (linksseitig)\npt(t, df = n - 1)"
+    },
+    {
+      "title": "3. Einstichproben-t-Test mit t.test()",
+      "body": "Liegen die Rohdaten vor, erledigt `t.test()` alles in einem Schritt:\n\n`t.test(x, mu = μ₀, alternative = \"two.sided\")`\n\n- `x`: der Vektor mit den Messwerten\n- `mu`: der Vergleichswert unter H₀\n- `alternative`: `\"two.sided\"` (Standard), `\"less\"` oder `\"greater\"`, genau wie bei `binom.test()`\n\nIn der Ausgabe findest du:\n\n- `t = …`: die Teststatistik\n- `df = …`: die Freiheitsgrade (n − 1)\n- `p-value = …`: der p-Wert\n- `alternative hypothesis`: welche Hₐ getestet wurde\n- `95 percent confidence interval`: KI für den wahren Mittelwert\n- `mean of x`: der Stichprobenmittelwert x̄\n\nEinzelne Teile holst du wie gewohnt mit `$`: `erg$statistic`, `erg$p.value`, `erg$conf.int`, `erg$estimate`.\n\n**Beispiel Brauerei:** Eine Abfüllanlage soll 330 ml in die Flaschen füllen. Man misst 12 Flaschen und prüft zweiseitig, ob der Mittelwert vom Sollwert abweicht.",
+      "code": "ml <- c(331.2, 328.4, 329.1, 327.8, 330.5, 328.9,\n        329.6, 327.2, 330.1, 328.7, 329.3, 328.0)\n\nerg <- t.test(ml, mu = 330, alternative = \"two.sided\")\nerg\n\nerg$p.value\nerg$estimate"
+    },
+    {
+      "title": "4. Welcher t-Test? Drei Varianten",
+      "body": "Es gibt drei Varianten. Die entscheidende Frage lautet: **Wie viele Stichproben gibt es, und gehören die Messwerte paarweise zusammen?**\n\n| Situation | Test | R |\n|---|---|---|\n| Eine Stichprobe, Vergleich mit festem Wert μ₀ | Einstichproben-t-Test | `t.test(x, mu = 3.8)` |\n| Dieselben Objekte zweimal gemessen (vorher/nachher, A/B an derselben Person) | **gepaarter** t-Test | `t.test(x, y, paired = TRUE)` |\n| Zwei verschiedene Gruppen | **ungepaarter** t-Test | `t.test(x, y)` oder `t.test(wert ~ gruppe, data = d)` |\n\nTypische Signalwörter:\n\n- **gepaart**: «vorher und nachher», «dieselben Personen», «jede Kuh erhält beide», «Zwillinge», «linker und rechter Reifen am selben Auto»\n- **ungepaart**: «zufällig auf zwei Gruppen aufgeteilt», «Kunden in Zürich und in Bern», «Kontrollgruppe»\n\n**Warum gepaart besser ist:** Beim gepaarten Design verschwinden die Unterschiede *zwischen* den Objekten (manche Kühe geben einfach viel Milch, manche wenig). Übrig bleibt nur die Veränderung pro Objekt. Weil diese Störstreuung wegfällt, erkennt der gepaarte Test einen echten Effekt mit weniger Daten."
+    },
+    {
+      "title": "5. Gepaarter t-Test",
+      "body": "Bauer Ueli misst die Milchleistung von 12 Kühen vor und nach der Gabe eines Kraftfutters. Steigt die Leistung?\n\nH₀: μ_nachher ≤ μ_vorher, Hₐ: μ_nachher > μ_vorher\n\nDer gepaarte t-Test ist nichts anderes als ein **Einstichproben-t-Test auf die Differenzen** d = nachher − vorher, mit μ₀ = 0:\n\nt = d̄ / (s_d / √n) = 3.417 / (11.72 / √12) = 1.0099, df = n − 1 = 11\n\nIn R:\n\n`t.test(x = nachher, y = vorher, paired = TRUE, alternative = \"greater\")`\n\n**Achtung Reihenfolge:** R rechnet x − y. Mit `alternative = \"greater\"` testest du also «x ist grösser als y». Vertauschst du x und y, musst du auch die Testseite umdrehen.\n\nHier ist p = 0.1671 > 0.05: H₀ kann nicht verworfen werden. Ein Effekt des Kraftfutters lässt sich nicht nachweisen.",
+      "code": "nachher <- c(414, 409, 412, 422, 422, 429, 422, 426, 415, 403, 430, 424)\nvorher  <- c(422, 405, 418, 416, 424, 412, 418, 410, 405, 426, 423, 408)\n\nt.test(x = nachher, y = vorher, paired = TRUE, alternative = \"greater\")\n\n# Gleiches Resultat: Einstichproben-Test auf die Differenzen\nt.test(nachher - vorher, mu = 0, alternative = \"greater\")$p.value"
+    },
+    {
+      "title": "6. Ungepaarter t-Test und Formelschreibweise",
+      "body": "Zwei unabhängige Gruppen, z.B. Blutdruckveränderung mit Kalzium (10 Personen) und in einer Kontrollgruppe (11 Personen). Unterscheiden sich die Mittelwerte?\n\nH₀: μ_Kalzium = μ_Kontrolle, Hₐ: μ_Kalzium ≠ μ_Kontrolle\n\n**Zwei Varianten in R:**\n\n- `t.test(x, y)`: Standard in R ist der **Welch-Test**. Er setzt keine gleichen Varianzen voraus. Die Freiheitsgrade sind dann keine ganze Zahl (z.B. df = 17.78).\n- `t.test(x, y, var.equal = TRUE)`: klassischer t-Test mit gleichen Varianzen, df = n₁ + n₂ − 2.\n\nIm Zweifel nimmt man Welch. Bei ähnlich grossen Gruppen unterscheiden sich die Resultate kaum.\n\n**Formelschreibweise:** In Datensätzen stehen die Werte meist in einer Spalte und die Gruppe in einer anderen. Dann schreibt man\n\n`t.test(wert ~ gruppe, data = d)`\n\nLies `~` als «erklärt durch». Die Gruppe muss genau zwei Ausprägungen haben. R vergleicht die Gruppen in **alphabetischer Reihenfolge** (bzw. Reihenfolge der Faktorstufen): erste Gruppe minus zweite. Das ist wichtig für einseitige Tests.\n\nDiese Schreibweise brauchst du in Block 6 und 7 wieder, bei `lm(y ~ x)`.",
+      "code": "kalzium   <- c(7, -4, 18, 17, -3, -5, 1, 10, 11, -2)\nkontrolle <- c(-1, 12, -1, -3, 3, -5, 5, 2, -11, -1, -3)\n\n# Klassisch, wie auf den Folien\nt.test(kalzium, kontrolle, var.equal = TRUE)\n\n# Dasselbe in Formelschreibweise mit einem Datensatz\nd <- data.frame(\n  bd     = c(kalzium, kontrolle),\n  gruppe = rep(c(\"Kalzium\", \"Kontrolle\"), times = c(10, 11))\n)\nt.test(bd ~ gruppe, data = d)   # Welch (Standard)\n\nboxplot(bd ~ gruppe, data = d, col = c(\"steelblue\", \"grey80\"))"
+    },
+    {
+      "title": "7. Voraussetzungen und Konfidenzintervall",
+      "body": "Der t-Test liefert verlässliche Resultate, wenn\n\n- die Messwerte **voneinander unabhängig** sind (beim gepaarten Test: die Paare untereinander), und\n- die Daten aus einer **normalverteilten** Grundgesamtheit stammen. Bei grösseren Stichproben (Faustregel n ≥ 30 pro Gruppe) ist das dank des zentralen Grenzwertsatzes weniger kritisch.\n- Für den klassischen ungepaarten Test zusätzlich: gleiche Varianzen. Der Welch-Test (Standard in R) braucht das nicht.\n\nKann man die Annahmen nicht prüfen, hilft ein Blick auf Histogramm oder Boxplot: Gibt es starke Ausreisser oder eine sehr schiefe Verteilung?\n\n**KI und Test hängen zusammen:** Das 95%-Konfidenzintervall in der Ausgabe enthält alle Werte für μ (bzw. für die Differenz), die ein zweiseitiger Test bei α = 5 % **nicht** verwerfen würde.\n\n- Enthält das KI der Differenz die **0 nicht**, ist der zweiseitige Test signifikant (p < 0.05).\n- Enthält es die 0, ist er nicht signifikant.\n\nDas gilt, wenn Konfidenzniveau und Testniveau zusammenpassen (95 % ↔ α = 5 %, zweiseitig)."
+    },
+    {
+      "title": "8. Chi²-Anpassungstest",
+      "body": "Ein Würfel wird 100-mal geworfen. Sind **alle sechs** Augenzahlen gleich wahrscheinlich? Der Binomialtest kann nur eine Kategorie prüfen. Für alle Kategorien gleichzeitig gibt es den **Chi²-Anpassungstest** (goodness of fit).\n\nH₀: Die beobachtete Verteilung entspricht der erwarteten (hier: Gleichverteilung). Hₐ: Sie weicht davon ab.\n\n**Teststatistik:** Man vergleicht beobachtete Häufigkeiten bᵢ mit erwarteten eᵢ:\n\nu = Σ (bᵢ − eᵢ)² / eᵢ\n\nBei 100 Würfen erwartet man pro Augenzahl eᵢ = 100 / 6 ≈ 16.67. Unter H₀ ist u Chi²-verteilt mit **df = k − 1** (k = Anzahl Kategorien).\n\nDer Test ist **immer rechtsseitig**: Nur grosse u sprechen gegen H₀. Kritischer Wert: `qchisq(0.95, df)`. p-Wert: `pchisq(u, df, lower.tail = FALSE)`.\n\nIn R:\n\n- Gleichverteilung: `chisq.test(beobachtet)`\n- Andere erwartete Anteile: `chisq.test(beobachtet, p = c(0.5, 0.3, 0.2))`. Die Anteile müssen sich zu 1 summieren.\n\n**Beispiel «Blauer Montag»:** In einer Fabrik fehlten 100-mal Mitarbeitende genau einen Tag. Mo 22, Di 19, Mi 16, Do 18, Fr 25. Verteilen sich die Ausfälle gleichmässig?",
+      "code": "augen <- c(9, 22, 21, 19, 22, 7)\nchisq.test(augen)\n\n# Von Hand\ne <- rep(100 / 6, 6)\nu <- sum((augen - e)^2 / e)\nu\nqchisq(0.95, df = 5)                    # kritischer Wert\npchisq(u, df = 5, lower.tail = FALSE)   # p-Wert\n\n# Blauer Montag\ntage <- c(Mo = 22, Di = 19, Mi = 16, Do = 18, Fr = 25)\nchisq.test(tage)"
+    },
+    {
+      "title": "9. Chi²-Unabhängigkeitstest",
+      "body": "Hängen **zwei kategoriale Merkmale** zusammen? Beispiel: Wählen Autokäufer je nach Altersgruppe andere Farben?\n\n| | rot | grün | weiss | schwarz |\n|---|---|---|---|---|\n| 18–30 | 23 | 12 | 13 | 12 |\n| 31–50 | 34 | 16 | 17 | 13 |\n| 51–80 | 23 | 12 | 10 | 15 |\n\nH₀: Die Merkmale sind unabhängig (kein Zusammenhang). Hₐ: Sie hängen zusammen.\n\n**Erwartete Häufigkeit** einer Zelle unter H₀:\n\neᵢⱼ = Zeilensumme · Spaltensumme / Gesamtsumme\n\nDie Teststatistik ist wieder u = Σ (b − e)² / e, verglichen mit der Chi²-Verteilung mit\n\n**df = (Anzahl Zeilen − 1) · (Anzahl Spalten − 1)**\n\nIn R: Tabelle als Matrix eingeben (oder mit `table(d$a, d$b)` aus Rohdaten erzeugen) und `chisq.test(tab)` aufrufen. `chisq.test(tab)$expected` zeigt die erwarteten Häufigkeiten.\n\n**Voraussetzung:** Alle erwarteten Häufigkeiten sollten **mindestens 5** sein. Sonst warnt R mit «Chi-squared approximation may be incorrect». Bei einer 2×2-Tafel nimmt man dann den exakten **Fisher-Test** `fisher.test(tab)`.\n\nBei 2×2-Tafeln wendet `chisq.test()` automatisch eine Stetigkeitskorrektur an (Yates). Das ist in Ordnung so.",
+      "code": "tab <- matrix(c(23, 34, 23,   # rot\n                12, 16, 12,   # grün\n                13, 17, 10,   # weiss\n                12, 13, 15),  # schwarz\n              nrow = 3,\n              dimnames = list(alter = c(\"18-30\", \"31-50\", \"51-80\"),\n                              farbe = c(\"rot\", \"grün\", \"weiss\", \"schwarz\")))\ntab\n\nerg <- chisq.test(tab)\nerg\nerg$expected\n\nmosaicplot(tab, col = c(\"firebrick\", \"forestgreen\", \"white\", \"grey20\"), main = \"Autofarbe nach Alter\")"
+    },
+    {
+      "title": "10. Zwei Anteile vergleichen und Fisher-Test",
+      "body": "**Zwei Anteile:** Eine Marke kennen in Stadt A 60 von 100 Befragten, in Stadt B 55 von 100. Unterscheidet sich der Bekanntheitsgrad?\n\nDas ist eine 2×2-Tafel (Stadt × kennt ja/nein), also ein Chi²-Unabhängigkeitstest. `prop.test()` rechnet genau denselben Test, liefert aber zusätzlich die beiden Anteile und ein KI für ihre Differenz:\n\n`prop.test(x = c(60, 55), n = c(100, 100))`\n\n**Fisher-Test:** Bei kleinen erwarteten Häufigkeiten (unter 5) ist der Chi²-Test ungenau. Klassisches Beispiel «Lady tasting tea»: Eine Dame soll bei 8 Tassen erkennen, ob zuerst Milch oder Tee eingefüllt wurde. Sie liegt bei 6 von 8 richtig. Der exakte Test nach Fisher ergibt p = 0.4857: Ein Zusammenhang lässt sich nicht nachweisen.",
+      "code": "prop.test(x = c(60, 55), n = c(100, 100))\n\n# Gleicher p-Wert mit chisq.test auf der 2x2-Tafel\nmarke <- matrix(c(60, 40, 55, 45), nrow = 2, byrow = TRUE)\nchisq.test(marke)$p.value\n\n# Lady tasting tea\ntee <- matrix(c(3, 1, 1, 3), nrow = 2)\nfisher.test(tee)$p.value"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "b4-code-tstat",
+      "type": "code",
+      "title": "Teststatistik von Hand",
+      "prompt": "Waschmaschine: n = 40, x̄ = 3.71 l, s = 0.22 l, μ₀ = 3.8 l. Berechne die Teststatistik t.",
+      "starter": "x_quer <- 3.71; s <- 0.22; n <- 40; mu0 <- 3.8\n",
+      "solution": "x_quer <- 3.71; s <- 0.22; n <- 40; mu0 <- 3.8\n(x_quer - mu0) / (s / sqrt(n))",
+      "hint": "t = (x̄ − μ₀) / (s / √n). Klammern nicht vergessen."
+    },
+    {
+      "id": "b4-code-qt",
+      "type": "code",
+      "title": "Kritischer t-Wert",
+      "prompt": "Waschmaschine, linksseitiger Test mit α = 5 % und n = 40. Berechne den kritischen t-Wert.",
+      "starter": "",
+      "solution": "qt(0.05, df = 39)",
+      "hint": "Quantile liefert qt(). Linksseitig liegt der Ablehnungsbereich unten, also das 5%-Quantil. df = n − 1."
+    },
+    {
+      "id": "b4-code-lampen",
+      "type": "code",
+      "title": "p-Wert aus zusammengefassten Daten",
+      "prompt": "Lampen: Der Hersteller verspricht im Mittel 10'000 Stunden. Bei n = 25 Lampen ist x̄ = 9'944 h und s = 126 h. Berechne den **zweiseitigen** p-Wert ohne t.test().",
+      "starter": "",
+      "solution": "t <- (9944 - 10000) / (126 / sqrt(25))\n2 * pt(abs(t), df = 24, lower.tail = FALSE)",
+      "hint": "Erst t berechnen, dann 2 * pt(abs(t), df = n − 1, lower.tail = FALSE)."
+    },
+    {
+      "id": "b4-code-weg",
+      "type": "code",
+      "title": "Einstichproben-t-Test: Arbeitsweg",
+      "prompt": "Beträgt der mittlere Arbeitsweg der Angestellten **mehr als 10 km**? Teste mit den 15 Werten in `km` und gib den p-Wert aus.",
+      "starter": "km <- c(12.5, 8.0, 14.2, 9.6, 11.8, 15.1, 7.4, 10.9, 13.3, 12.0, 9.1, 16.4, 11.2, 8.8, 13.7)\n",
+      "solution": "km <- c(12.5, 8.0, 14.2, 9.6, 11.8, 15.1, 7.4, 10.9, 13.3, 12.0, 9.1, 16.4, 11.2, 8.8, 13.7)\nt.test(km, mu = 10, alternative = \"greater\")$p.value",
+      "hint": "«Mehr als» gehört in Hₐ: alternative = \"greater\". Mit $p.value holst du den p-Wert."
+    },
+    {
+      "id": "b4-code-brauerei",
+      "type": "code",
+      "title": "Einstichproben-t-Test: Brauerei",
+      "prompt": "Weicht die mittlere Füllmenge vom Sollwert 330 ml ab? Führe den passenden t-Test mit den Daten in `ml` aus.",
+      "starter": "ml <- c(331.2, 328.4, 329.1, 327.8, 330.5, 328.9,\n        329.6, 327.2, 330.1, 328.7, 329.3, 328.0)\n",
+      "solution": "ml <- c(331.2, 328.4, 329.1, 327.8, 330.5, 328.9,\n        329.6, 327.2, 330.1, 328.7, 329.3, 328.0)\nt.test(ml, mu = 330)",
+      "hint": "«Weicht ab» heisst zweiseitig, das ist der Standard. Du brauchst nur das Argument mu.",
+      "check": ".res$p.value"
+    },
+    {
+      "id": "b4-code-milch",
+      "type": "code",
+      "title": "Gepaarter t-Test: Milchleistung",
+      "prompt": "Steigt die Milchleistung nach dem Kraftfutter? Führe den gepaarten t-Test aus (Hₐ: nachher > vorher).",
+      "starter": "nachher <- c(414, 409, 412, 422, 422, 429, 422, 426, 415, 403, 430, 424)\nvorher  <- c(422, 405, 418, 416, 424, 412, 418, 410, 405, 426, 423, 408)\n",
+      "solution": "nachher <- c(414, 409, 412, 422, 422, 429, 422, 426, 415, 403, 430, 424)\nvorher  <- c(422, 405, 418, 416, 424, 412, 418, 410, 405, 426, 423, 408)\nt.test(x = nachher, y = vorher, paired = TRUE, alternative = \"greater\")",
+      "hint": "paired = TRUE, und weil x = nachher ist, heisst «steigt» alternative = \"greater\".",
+      "check": ".res$p.value"
+    },
+    {
+      "id": "b4-code-differenz",
+      "type": "code",
+      "title": "Gepaart = Einstichprobe auf Differenzen",
+      "prompt": "Berechne für die Milchdaten die Teststatistik t des gepaarten Tests **von Hand** über die Differenzen d = nachher − vorher: t = d̄ / (s_d / √n).",
+      "starter": "nachher <- c(414, 409, 412, 422, 422, 429, 422, 426, 415, 403, 430, 424)\nvorher  <- c(422, 405, 418, 416, 424, 412, 418, 410, 405, 426, 423, 408)\n",
+      "solution": "nachher <- c(414, 409, 412, 422, 422, 429, 422, 426, 415, 403, 430, 424)\nvorher  <- c(422, 405, 418, 416, 424, 412, 418, 410, 405, 426, 423, 408)\nd <- nachher - vorher\nmean(d) / (sd(d) / sqrt(length(d)))",
+      "hint": "Bilde zuerst d <- nachher - vorher, dann mean(d), sd(d) und length(d)."
+    },
+    {
+      "id": "b4-code-schlaf",
+      "type": "code",
+      "title": "Gepaarter t-Test: Schlafmittel",
+      "prompt": "Zehn Personen erhalten nacheinander die Schlafmittel A und B. Angegeben ist jeweils die zusätzliche Schlafdauer in Stunden. Unterscheiden sich die Präparate? Gib den p-Wert aus.",
+      "starter": "A <- c(0.7, -1.6, -0.2, -1.2, -0.1, 3.4, 3.7, 0.8, 0, 2)\nB <- c(1.9, 0.8, 1.1, 0.1, -0.1, 4.4, 5.5, 1.6, 4.6, 3.4)\n",
+      "solution": "A <- c(0.7, -1.6, -0.2, -1.2, -0.1, 3.4, 3.7, 0.8, 0, 2)\nB <- c(1.9, 0.8, 1.1, 0.1, -0.1, 4.4, 5.5, 1.6, 4.6, 3.4)\nt.test(A, B, paired = TRUE)$p.value",
+      "hint": "Dieselben Personen bekommen beide Mittel: gepaart. «Unterscheiden» ist zweiseitig."
+    },
+    {
+      "id": "b4-code-reflex",
+      "type": "code",
+      "title": "Ungepaarter t-Test: Lauftraining",
+      "prompt": "Zwölf Babys wurden zufällig auf zwei Gruppen verteilt. Laufen Kinder mit Reflextraining **früher** (Alter in Monaten) als die Kontrollgruppe? Führe den Welch-Test aus und gib den p-Wert aus.",
+      "starter": "training  <- c(9, 9.5, 9.75, 10, 13, 9.5)\nkontrolle <- c(11.5, 12, 9, 11.5, 13.25, 13)\n",
+      "solution": "training  <- c(9, 9.5, 9.75, 10, 13, 9.5)\nkontrolle <- c(11.5, 12, 9, 11.5, 13.25, 13)\nt.test(training, kontrolle, alternative = \"less\")$p.value",
+      "hint": "Zwei verschiedene Gruppen: ungepaart (Standard). Früher = kleineres Alter, und training steht an erster Stelle: alternative = \"less\"."
+    },
+    {
+      "id": "b4-code-formel",
+      "type": "code",
+      "title": "Formelschreibweise",
+      "prompt": "Im Datensatz `d` steht die Verweildauer (Sekunden) von Besuchern, die Layout A oder B gesehen haben. Teste zweiseitig mit der Formelschreibweise, ob sich die mittlere Verweildauer unterscheidet. Gib den p-Wert aus.",
+      "starter": "d <- data.frame(\n  dauer  = c(48, 62, 55, 71, 39, 58, 66, 52, 60, 47, 74, 69, 81, 63, 70, 77, 58, 72),\n  layout = rep(c(\"A\", \"B\"), each = 9)\n)\n",
+      "solution": "d <- data.frame(\n  dauer  = c(48, 62, 55, 71, 39, 58, 66, 52, 60, 47, 74, 69, 81, 63, 70, 77, 58, 72),\n  layout = rep(c(\"A\", \"B\"), each = 9)\n)\nt.test(dauer ~ layout, data = d)$p.value",
+      "hint": "t.test(wert ~ gruppe, data = d), hier also dauer ~ layout."
+    },
+    {
+      "id": "b4-code-uhand",
+      "type": "code",
+      "title": "Chi²-Teststatistik von Hand",
+      "prompt": "Ein Würfel zeigt bei 100 Würfen die Augenzahlen 1 bis 6 so oft: 9, 22, 21, 19, 22, 7. Berechne u = Σ (b − e)² / e für eine Gleichverteilung.",
+      "starter": "b <- c(9, 22, 21, 19, 22, 7)\n",
+      "solution": "b <- c(9, 22, 21, 19, 22, 7)\ne <- rep(100 / 6, 6)\nsum((b - e)^2 / e)",
+      "hint": "Erwartet sind pro Augenzahl 100 / 6 ≈ 16.67. sum(b) gibt dir die Anzahl Würfe. sum() addiert die Summanden."
+    },
+    {
+      "id": "b4-code-pchisq",
+      "type": "code",
+      "title": "p-Wert aus der Chi²-Verteilung",
+      "prompt": "Für den Würfel ist u = 14 bei df = 5. Berechne den p-Wert.",
+      "starter": "",
+      "solution": "pchisq(14, df = 5, lower.tail = FALSE)",
+      "hint": "Der Chi²-Test ist rechtsseitig: P(U ≥ u) = pchisq(u, df, lower.tail = FALSE) oder 1 - pchisq(u, df)."
+    },
+    {
+      "id": "b4-code-montag",
+      "type": "code",
+      "title": "Chi²-Anpassungstest: Blauer Montag",
+      "prompt": "100 eintägige Absenzen: Mo 22, Di 19, Mi 16, Do 18, Fr 25. Verteilen sie sich gleichmässig auf die Wochentage? Gib den p-Wert aus.",
+      "starter": "",
+      "solution": "chisq.test(c(22, 19, 16, 18, 25))$p.value",
+      "hint": "Für eine Gleichverteilung reicht chisq.test(vektor)."
+    },
+    {
+      "id": "b4-code-anteile",
+      "type": "code",
+      "title": "Anpassungstest mit eigenen Anteilen",
+      "prompt": "Laut Branchenverband zahlen 50 % der Kundschaft mit Karte, 35 % mit Twint und 15 % bar. In einem Laden sind es bei 200 Einkäufen 88 Karte, 84 Twint und 28 bar. Weicht der Laden von der Branche ab? Gib den p-Wert aus.",
+      "starter": "",
+      "solution": "chisq.test(c(88, 84, 28), p = c(0.50, 0.35, 0.15))$p.value",
+      "hint": "chisq.test(beobachtet, p = erwartete_anteile). Die Reihenfolge muss übereinstimmen."
+    },
+    {
+      "id": "b4-code-auto",
+      "type": "code",
+      "title": "Chi²-Unabhängigkeitstest: Autofarbe",
+      "prompt": "Die Matrix `tab` enthält Altersgruppen (Zeilen) und Autofarben (Spalten). Führe den Chi²-Unabhängigkeitstest durch.",
+      "starter": "tab <- matrix(c(23, 34, 23, 12, 16, 12, 13, 17, 10, 12, 13, 15), nrow = 3)\n",
+      "solution": "tab <- matrix(c(23, 34, 23, 12, 16, 12, 13, 17, 10, 12, 13, 15), nrow = 3)\nchisq.test(tab)",
+      "hint": "chisq.test() direkt auf die Matrix anwenden.",
+      "check": ".res$p.value"
+    },
+    {
+      "id": "b4-code-expected",
+      "type": "code",
+      "title": "Erwartete Häufigkeiten",
+      "prompt": "Gib für die Autofarben-Tabelle die Matrix der erwarteten Häufigkeiten unter H₀ aus.",
+      "starter": "tab <- matrix(c(23, 34, 23, 12, 16, 12, 13, 17, 10, 12, 13, 15), nrow = 3)\n",
+      "solution": "tab <- matrix(c(23, 34, 23, 12, 16, 12, 13, 17, 10, 12, 13, 15), nrow = 3)\nchisq.test(tab)$expected",
+      "hint": "Das Testergebnis hat ein Element expected."
+    },
+    {
+      "id": "b4-code-kuendigung",
+      "type": "code",
+      "title": "Tabelle aus einem Text aufstellen",
+      "prompt": "Von 200 Kundinnen und Kunden mit Newsletter haben 18 gekündigt, von 300 ohne Newsletter 45. Stelle die 2×2-Tabelle auf und teste, ob Kündigung und Newsletter zusammenhängen. Gib den p-Wert aus.",
+      "starter": "",
+      "solution": "tab <- matrix(c(18, 182,\n                45, 255), nrow = 2, byrow = TRUE)\nchisq.test(tab)$p.value",
+      "hint": "Zeilen: mit / ohne Newsletter. Spalten: gekündigt / nicht gekündigt. 200 − 18 = 182, 300 − 45 = 255. matrix(..., nrow = 2, byrow = TRUE)."
+    },
+    {
+      "id": "b4-code-prop",
+      "type": "code",
+      "title": "Zwei Anteile mit prop.test()",
+      "prompt": "60 von 100 Personen in Stadt A und 55 von 100 in Stadt B kennen eine Marke. Teste mit prop.test(), ob sich der Bekanntheitsgrad unterscheidet. Gib den p-Wert aus.",
+      "starter": "",
+      "solution": "prop.test(x = c(60, 55), n = c(100, 100))$p.value",
+      "hint": "prop.test(x = c(Treffer A, Treffer B), n = c(n A, n B))."
+    },
+    {
+      "id": "b4-num-df-gepaart",
+      "type": "numeric",
+      "title": "Freiheitsgrade gepaart",
+      "prompt": "Gepaarter t-Test mit 12 Kühen (je vorher und nachher gemessen). Wie viele Freiheitsgrade hat der Test?",
+      "answer": 11,
+      "tolerance": 0,
+      "explanation": "Der gepaarte Test arbeitet mit den 12 Differenzen, also df = 12 − 1 = 11."
+    },
+    {
+      "id": "b4-num-df-klassisch",
+      "type": "numeric",
+      "title": "Freiheitsgrade ungepaart",
+      "prompt": "Klassischer ungepaarter t-Test (var.equal = TRUE) mit 10 Personen in der Kalzium- und 11 in der Kontrollgruppe. Wie viele Freiheitsgrade?",
+      "answer": 19,
+      "tolerance": 0,
+      "explanation": "df = n₁ + n₂ − 2 = 10 + 11 − 2 = 19."
+    },
+    {
+      "id": "b4-num-df-anpassung",
+      "type": "numeric",
+      "title": "Freiheitsgrade Anpassungstest",
+      "prompt": "Chi²-Anpassungstest für die fünf Wochentage Montag bis Freitag. Wie viele Freiheitsgrade?",
+      "answer": 4,
+      "tolerance": 0,
+      "explanation": "df = k − 1 = 5 − 1 = 4."
+    },
+    {
+      "id": "b4-num-df-unabh",
+      "type": "numeric",
+      "title": "Freiheitsgrade Unabhängigkeitstest",
+      "prompt": "Kreuztabelle mit 3 Altersgruppen und 4 Autofarben. Wie viele Freiheitsgrade hat der Chi²-Unabhängigkeitstest?",
+      "answer": 6,
+      "tolerance": 0,
+      "explanation": "df = (3 − 1) · (4 − 1) = 2 · 3 = 6."
+    },
+    {
+      "id": "b4-num-erwartet",
+      "type": "numeric",
+      "title": "Erwartete Häufigkeit einer Zelle",
+      "prompt": "In einer Umfrage mit 881 Personen sind 398 Frauen, und 170 Personen wählen Partei X. Wie viele Frauen erwartet man bei Unabhängigkeit in der Zelle «Frau und Partei X»? (auf 2 Stellen)",
+      "answer": 76.8,
+      "tolerance": 0.02,
+      "explanation": "e = Zeilensumme · Spaltensumme / Total = 398 · 170 / 881 = 76.80."
+    },
+    {
+      "id": "b4-out-t1-p",
+      "type": "output",
+      "title": "Output lesen: Einstichproben-t-Test",
+      "code": "km <- c(12.5, 8.0, 14.2, 9.6, 11.8, 15.1, 7.4, 10.9, 13.3, 12.0, 9.1, 16.4, 11.2, 8.8, 13.7)\nt.test(km, mu = 10, alternative = \"greater\")",
+      "prompt": "Welche Aussage passt zu dieser Ausgabe (α = 5 %)?",
+      "options": [
+        "p = 0.0179 < 0.05: Der mittlere Arbeitsweg ist signifikant länger als 10 km.",
+        "t = 2.32 < 10: H₀ wird beibehalten.",
+        "Der mittlere Arbeitsweg ist 10 km.",
+        "Der Test ist nicht signifikant, weil das Konfidenzintervall bis Inf geht."
+      ],
+      "answer": 0,
+      "explanation": "Massgebend ist der p-Wert, nicht der Vergleich von t mit μ₀. Der p-Wert liegt unter 0.05, also wird H₀: μ ≤ 10 verworfen. Bei einem einseitigen Test geht das KI immer auf einer Seite bis Inf.",
+      "output": "\n\tOne Sample t-test\n\ndata:  km\nt = 2.3221, df = 14, p-value = 0.01791\nalternative hypothesis: true mean is greater than 10\n95 percent confidence interval:\n 10.38641      Inf\nsample estimates:\nmean of x \n     11.6 \n"
+    },
+    {
+      "id": "b4-out-t1-df",
+      "type": "output",
+      "title": "Output lesen: Freiheitsgrade und Mittelwert",
+      "code": "km <- c(12.5, 8.0, 14.2, 9.6, 11.8, 15.1, 7.4, 10.9, 13.3, 12.0, 9.1, 16.4, 11.2, 8.8, 13.7)\nt.test(km, mu = 10, alternative = \"greater\")",
+      "prompt": "Wie viele Messwerte hat die Stichprobe, und wie gross ist ihr Mittelwert?",
+      "options": [
+        "14 Messwerte, Mittelwert 10",
+        "15 Messwerte, Mittelwert 11.6",
+        "15 Messwerte, Mittelwert 10",
+        "14 Messwerte, Mittelwert 2.32"
+      ],
+      "answer": 1,
+      "explanation": "df = n − 1 = 14, also n = 15. Der Mittelwert steht unter `mean of x`. 10 ist μ₀ aus H₀, nicht der beobachtete Mittelwert.",
+      "output": "\n\tOne Sample t-test\n\ndata:  km\nt = 2.3221, df = 14, p-value = 0.01791\nalternative hypothesis: true mean is greater than 10\n95 percent confidence interval:\n 10.38641      Inf\nsample estimates:\nmean of x \n     11.6 \n"
+    },
+    {
+      "id": "b4-out-milch",
+      "type": "output",
+      "title": "Output lesen: gepaarter Test",
+      "code": "nachher <- c(414, 409, 412, 422, 422, 429, 422, 426, 415, 403, 430, 424)\nvorher  <- c(422, 405, 418, 416, 424, 412, 418, 410, 405, 426, 423, 408)\nt.test(x = nachher, y = vorher, paired = TRUE, alternative = \"greater\")",
+      "prompt": "Was folgt aus dieser Ausgabe bei α = 5 %?",
+      "options": [
+        "H₀ verwerfen: Das Kraftfutter steigert die Milchleistung um 3.4 Liter.",
+        "H₀ kann nicht verworfen werden: Eine Steigerung lässt sich nicht nachweisen.",
+        "H₀ ist bewiesen: Das Kraftfutter wirkt nicht.",
+        "Der Test ist ungültig, weil das Konfidenzintervall negative Werte enthält."
+      ],
+      "answer": 1,
+      "explanation": "p = 0.1671 > 0.05. Die mittlere Differenz von 3.42 ist zu klein im Vergleich zur Streuung der Differenzen. Nicht signifikant heisst aber nicht, dass das Futter sicher nichts bringt.",
+      "output": "\n\tPaired t-test\n\ndata:  nachher and vorher\nt = 1.0099, df = 11, p-value = 0.1671\nalternative hypothesis: true mean difference is greater than 0\n95 percent confidence interval:\n -2.659249       Inf\nsample estimates:\nmean difference \n       3.416667 \n"
+    },
+    {
+      "id": "b4-out-schlaf-ki",
+      "type": "output",
+      "title": "Output lesen: KI der Differenz",
+      "code": "A <- c(0.7, -1.6, -0.2, -1.2, -0.1, 3.4, 3.7, 0.8, 0, 2)\nB <- c(1.9, 0.8, 1.1, 0.1, -0.1, 4.4, 5.5, 1.6, 4.6, 3.4)\nt.test(A, B, paired = TRUE)",
+      "prompt": "Das 95%-KI für die mittlere Differenz A − B ist [−2.46, −0.70]. Was bedeutet das?",
+      "options": [
+        "Die 0 liegt nicht im Intervall: A und B unterscheiden sich signifikant, B wirkt im Mittel 0.7 bis 2.5 Stunden länger.",
+        "Die 0 liegt nicht im Intervall: Der Test ist nicht signifikant.",
+        "A wirkt besser als B, weil die Werte negativ sind.",
+        "Das KI sagt nichts über den Test aus."
+      ],
+      "answer": 0,
+      "explanation": "Das KI enthält nur negative Werte, also ist A − B im Mittel kleiner als 0: B verlängert den Schlaf mehr. Weil die 0 ausserhalb liegt, ist der zweiseitige Test signifikant (p = 0.0028).",
+      "output": "\n\tPaired t-test\n\ndata:  A and B\nt = -4.0621, df = 9, p-value = 0.002833\nalternative hypothesis: true mean difference is not equal to 0\n95 percent confidence interval:\n -2.4598858 -0.7001142\nsample estimates:\nmean difference \n          -1.58 \n"
+    },
+    {
+      "id": "b4-out-welch",
+      "type": "output",
+      "title": "Output lesen: falscher Test",
+      "code": "A <- c(0.7, -1.6, -0.2, -1.2, -0.1, 3.4, 3.7, 0.8, 0, 2)\nB <- c(1.9, 0.8, 1.1, 0.1, -0.1, 4.4, 5.5, 1.6, 4.6, 3.4)\nt.test(A, B)",
+      "prompt": "Hier wurden die Schlafmittel-Daten **ungepaart** getestet. Was fällt im Vergleich zum gepaarten Test (p = 0.0028) auf?",
+      "options": [
+        "Nichts, die beiden Tests liefern immer denselben p-Wert.",
+        "Der p-Wert ist mit 0.079 viel grösser, weil die Unterschiede zwischen den Personen jetzt als Störstreuung mitzählen.",
+        "Der ungepaarte Test ist genauer, weil er mehr Freiheitsgrade hat.",
+        "df = 17.776 zeigt einen Rechenfehler."
+      ],
+      "answer": 1,
+      "explanation": "Ignoriert man die Paarung, steckt die grosse Streuung zwischen den Personen im Test. Der Effekt geht darin unter. Gebrochene df sind beim Welch-Test normal.",
+      "output": "\n\tWelch Two Sample t-test\n\ndata:  A and B\nt = -1.8608, df = 17.776, p-value = 0.07939\nalternative hypothesis: true difference in means is not equal to 0\n95 percent confidence interval:\n -3.3654832  0.2054832\nsample estimates:\nmean of x mean of y \n     0.75      2.33 \n"
+    },
+    {
+      "id": "b4-out-montag",
+      "type": "output",
+      "title": "Output lesen: Anpassungstest",
+      "code": "chisq.test(c(Mo = 22, Di = 19, Mi = 16, Do = 18, Fr = 25))",
+      "prompt": "Wie lautet der Testentscheid bei α = 5 %?",
+      "options": [
+        "H₀ verwerfen: Am Freitag fehlen signifikant mehr Leute.",
+        "H₀ kann nicht verworfen werden: Die Absenzen weichen nicht signifikant von einer Gleichverteilung ab.",
+        "H₀ verwerfen, weil u = 2.5 grösser als 0 ist.",
+        "Man kann nichts sagen, weil df = 4 ist."
+      ],
+      "answer": 1,
+      "explanation": "p = 0.6446 ist viel grösser als 0.05. Die Unterschiede zwischen den Tagen sind gut mit Zufall erklärbar. Einen «Blauen Montag» gibt es in diesen Daten nicht.",
+      "output": "\n\tChi-squared test for given probabilities\n\ndata:  c(Mo = 22, Di = 19, Mi = 16, Do = 18, Fr = 25)\nX-squared = 2.5, df = 4, p-value = 0.6446\n"
+    },
+    {
+      "id": "b4-out-auto",
+      "type": "output",
+      "title": "Output lesen: Unabhängigkeitstest",
+      "code": "tab <- matrix(c(23, 34, 23, 12, 16, 12, 13, 17, 10, 12, 13, 15), nrow = 3)\nchisq.test(tab)",
+      "prompt": "Welche Zahl ist die Teststatistik u?",
+      "options": [
+        "2",
+        "6",
+        "0.9197",
+        "200"
+      ],
+      "answer": 0,
+      "explanation": "Die Teststatistik steht bei `X-squared`. 6 sind die Freiheitsgrade, 0.9197 der p-Wert. Kein Zusammenhang zwischen Alter und Farbe.",
+      "output": "\n\tPearson's Chi-squared test\n\ndata:  tab\nX-squared = 2, df = 6, p-value = 0.9197\n"
+    },
+    {
+      "id": "b4-out-warnung",
+      "type": "output",
+      "title": "Output lesen: Warnung",
+      "code": "tab <- matrix(c(3, 1, 1, 3), nrow = 2)\nchisq.test(tab)",
+      "prompt": "R gibt hier eine Warnung aus. Was ist zu tun?",
+      "options": [
+        "Nichts, Warnungen kann man ignorieren.",
+        "Die erwarteten Häufigkeiten sind kleiner als 5. Bei einer 2×2-Tafel nimmt man besser fisher.test().",
+        "Man muss alternative = \"greater\" setzen.",
+        "Die Tabelle muss transponiert werden."
+      ],
+      "answer": 1,
+      "explanation": "Hier ist jede erwartete Häufigkeit 2. Die Chi²-Näherung ist dann ungenau. Für 2×2-Tafeln gibt es den exakten Fisher-Test.",
+      "output": "Warnung: Chi-squared approximation may be incorrect \n\n\tPearson's Chi-squared test with Yates' continuity correction\n\ndata:  tab\nX-squared = 0.5, df = 1, p-value = 0.4795\n"
+    },
+    {
+      "id": "b4-out-prop",
+      "type": "output",
+      "title": "Output lesen: zwei Anteile",
+      "code": "prop.test(x = c(60, 55), n = c(100, 100))",
+      "prompt": "Welche Aussage stimmt?",
+      "options": [
+        "Der Bekanntheitsgrad unterscheidet sich signifikant, weil 0.60 > 0.55.",
+        "p = 0.5672: Kein signifikanter Unterschied. Das KI der Differenz [−0.097, 0.197] enthält die 0.",
+        "Der Unterschied beträgt sicher zwischen 9.7 und 19.7 Prozentpunkten.",
+        "prop.test ist ein t-Test."
+      ],
+      "answer": 1,
+      "explanation": "Die Stichprobenanteile unterscheiden sich um 5 Prozentpunkte, das ist aber gut durch Zufall erklärbar. Das KI enthält die 0, passend zum grossen p-Wert.",
+      "output": "\n\t2-sample test for equality of proportions with continuity correction\n\ndata:  c(60, 55) out of c(100, 100)\nX-squared = 0.32737, df = 1, p-value = 0.5672\nalternative hypothesis: two.sided\n95 percent confidence interval:\n -0.09684704  0.19684704\nsample estimates:\nprop 1 prop 2 \n  0.60   0.55 \n"
+    },
+    {
+      "id": "b4-mc-variante-reifen",
+      "type": "mc",
+      "title": "Gepaart oder ungepaart?",
+      "prompt": "Bei 10 Autos wird links ein Reifen der Marke A und rechts einer der Marke B montiert. Nach 20'000 km misst man das Profil. Welcher Test passt?",
+      "options": [
+        "Einstichproben-t-Test",
+        "Gepaarter t-Test",
+        "Ungepaarter t-Test",
+        "Chi²-Unabhängigkeitstest"
+      ],
+      "answer": 1,
+      "explanation": "Beide Reifen laufen am selben Auto unter denselben Bedingungen. Die Messwerte gehören paarweise zusammen."
+    },
+    {
+      "id": "b4-mc-variante-parfum",
+      "type": "mc",
+      "title": "Online oder Laden?",
+      "prompt": "Unterscheiden sich die Preise eines Parfums im Online-Shop (25 Angebote) von den Preisen im Laden (18 Läden)?",
+      "options": [
+        "Gepaarter t-Test, zweiseitig",
+        "Ungepaarter t-Test, zweiseitig",
+        "Ungepaarter t-Test, rechtsseitig",
+        "Chi²-Anpassungstest"
+      ],
+      "answer": 1,
+      "explanation": "Zwei verschiedene Gruppen von Anbietern, also ungepaart. «Unterscheiden» lässt beide Richtungen offen: zweiseitig."
+    },
+    {
+      "id": "b4-mc-hypothese-umfahrung",
+      "type": "mc",
+      "title": "Hypothesen formulieren",
+      "prompt": "Hat der Bau einer Umfahrungsstrasse dazu geführt, dass die Verkehrsfrequenz im Dorf **kleiner** ist als vorher? Welches Hypothesenpaar passt?",
+      "options": [
+        "H₀: μ_nachher = μ_vorher, Hₐ: μ_nachher ≠ μ_vorher",
+        "H₀: μ_nachher ≥ μ_vorher, Hₐ: μ_nachher < μ_vorher",
+        "H₀: μ_nachher ≤ μ_vorher, Hₐ: μ_nachher > μ_vorher",
+        "H₀: μ_nachher < μ_vorher, Hₐ: μ_nachher ≥ μ_vorher"
+      ],
+      "answer": 1,
+      "explanation": "Was man zeigen will (weniger Verkehr), kommt in Hₐ. H₀ ist das Gegenteil inklusive Gleichheit. Linksseitig."
+    },
+    {
+      "id": "b4-mc-tverteilung",
+      "type": "mc",
+      "title": "t- oder Normalverteilung?",
+      "prompt": "Warum nimmt man beim t-Test die t-Verteilung und nicht die Normalverteilung?",
+      "options": [
+        "Weil die Daten nie normalverteilt sind.",
+        "Weil σ unbekannt ist und mit s aus der Stichprobe geschätzt wird. Das bringt zusätzliche Unsicherheit.",
+        "Weil die t-Verteilung nur positive Werte annimmt.",
+        "Weil R keine Normalverteilung kennt."
+      ],
+      "answer": 1,
+      "explanation": "Mit geschätzter Standardabweichung streut die Teststatistik stärker. Die t-Verteilung hat dafür dickere Ränder. Für grosses n wird sie der Normalverteilung immer ähnlicher."
+    },
+    {
+      "id": "b4-mc-df-gross",
+      "type": "mc",
+      "title": "Grosse Stichproben",
+      "prompt": "Was passiert mit der t-Verteilung, wenn die Freiheitsgrade sehr gross werden?",
+      "options": [
+        "Sie wird immer breiter.",
+        "Sie nähert sich der Standardnormalverteilung an.",
+        "Sie wird schief.",
+        "Sie wird zur Chi²-Verteilung."
+      ],
+      "answer": 1,
+      "explanation": "`qt(0.975, df = 100)` = 1.98, fast schon `qnorm(0.975)` = 1.96."
+    },
+    {
+      "id": "b4-mc-voraussetzungen",
+      "type": "mc",
+      "title": "Voraussetzungen des t-Tests",
+      "prompt": "Welche Voraussetzung braucht der t-Test?",
+      "options": [
+        "Alle Messwerte müssen gleich gross sein.",
+        "Unabhängige Messwerte und (annähernd) normalverteilte Grundgesamtheit.",
+        "Mindestens 5 erwartete Beobachtungen pro Zelle.",
+        "Die Stichprobe muss genau 30 Werte haben."
+      ],
+      "answer": 1,
+      "explanation": "Unabhängigkeit und Normalverteilung, beim klassischen ungepaarten Test zusätzlich gleiche Varianzen. Die Regel «erwartete Häufigkeit ≥ 5» gehört zum Chi²-Test."
+    },
+    {
+      "id": "b4-mc-welch",
+      "type": "mc",
+      "title": "Welch oder klassisch?",
+      "prompt": "Was macht `t.test(x, y)` ohne weitere Argumente?",
+      "options": [
+        "Einen gepaarten Test.",
+        "Einen ungepaarten Welch-Test, der keine gleichen Varianzen voraussetzt.",
+        "Einen ungepaarten Test mit gleichen Varianzen, df = n₁ + n₂ − 2.",
+        "Einen einseitigen Test."
+      ],
+      "answer": 1,
+      "explanation": "Standard ist paired = FALSE, var.equal = FALSE, alternative = \"two.sided\". Den klassischen Test bekommst du mit var.equal = TRUE."
+    },
+    {
+      "id": "b4-mc-formel",
+      "type": "mc",
+      "title": "Formelschreibweise lesen",
+      "prompt": "Was bedeutet `t.test(lohn ~ geschlecht, data = d)`?",
+      "options": [
+        "Der Lohn wird durch das Geschlecht geteilt.",
+        "Der mittlere Lohn wird zwischen den beiden Geschlechtern verglichen (ungepaarter t-Test).",
+        "Es wird geprüft, ob der Lohn normalverteilt ist.",
+        "Lohn und Geschlecht werden auf Unabhängigkeit getestet (Chi²)."
+      ],
+      "answer": 1,
+      "explanation": "Links von ~ steht die metrische Zielgrösse, rechts die Gruppe mit zwei Ausprägungen."
+    },
+    {
+      "id": "b4-mc-chi-seite",
+      "type": "mc",
+      "title": "Testseite beim Chi²-Test",
+      "prompt": "Warum ist der Chi²-Test immer rechtsseitig?",
+      "options": [
+        "Weil u nur kleine Werte annehmen kann.",
+        "Weil u = Σ (b − e)² / e nur bei grossen Abweichungen gross wird. Kleine u passen gut zu H₀.",
+        "Weil R keine linksseitigen Chi²-Tests kennt.",
+        "Das stimmt nicht, er ist immer zweiseitig."
+      ],
+      "answer": 1,
+      "explanation": "Durch das Quadrieren zählt jede Abweichung positiv. Nur ein grosses u spricht gegen H₀."
+    },
+    {
+      "id": "b4-mc-anpassung-vs",
+      "type": "mc",
+      "title": "Anpassung, Unabhängigkeit oder Binomial?",
+      "prompt": "Ein Würfel wird 120-mal geworfen. Man will wissen, ob **die Sechs** zu oft fällt. Welcher Test passt?",
+      "options": [
+        "Chi²-Anpassungstest",
+        "Chi²-Unabhängigkeitstest",
+        "Binomialtest",
+        "Einstichproben-t-Test"
+      ],
+      "answer": 2,
+      "explanation": "Es geht um eine einzige Kategorie (Sechs ja/nein). Das ist ein Binomialtest. Für alle sechs Augenzahlen gleichzeitig nähme man den Chi²-Anpassungstest."
+    },
+    {
+      "id": "b4-mc-unabh-h0",
+      "type": "mc",
+      "title": "H₀ beim Unabhängigkeitstest",
+      "prompt": "Wie lautet die Nullhypothese beim Chi²-Unabhängigkeitstest?",
+      "options": [
+        "Die beiden Merkmale hängen zusammen.",
+        "Die beiden Merkmale sind unabhängig.",
+        "Alle Zellen haben gleich viele Beobachtungen.",
+        "Die Mittelwerte sind gleich."
+      ],
+      "answer": 1,
+      "explanation": "H₀ ist wie immer die «langweilige» Annahme: kein Zusammenhang. Ein kleiner p-Wert spricht für einen Zusammenhang."
+    },
+    {
+      "id": "b4-mc-ki-test",
+      "type": "mc",
+      "title": "KI und Testentscheid",
+      "prompt": "Ein zweiseitiger gepaarter t-Test liefert für die mittlere Differenz das 95%-KI [0.4, 3.1]. Was gilt für den p-Wert?",
+      "options": [
+        "p > 0.05",
+        "p < 0.05",
+        "p = 0.95",
+        "Darüber kann man nichts sagen."
+      ],
+      "answer": 1,
+      "explanation": "Die 0 liegt nicht im 95%-KI. Darum würde ein zweiseitiger Test mit α = 5 % H₀ (Differenz = 0) verwerfen."
+    },
+    {
+      "id": "b4-mc-zusammenhang-kausal",
+      "type": "mc",
+      "title": "Signifikanter Zusammenhang",
+      "prompt": "Ein Chi²-Test zeigt einen signifikanten Zusammenhang zwischen Geschlecht und gewählter Partei (p = 0.002). Was darf man sagen?",
+      "options": [
+        "Das Geschlecht verursacht die Parteiwahl.",
+        "Die Parteiwahl unterscheidet sich zwischen den Geschlechtern stärker, als es durch Zufall zu erwarten wäre.",
+        "Der Zusammenhang ist stark.",
+        "99.8 % der Frauen wählen dieselbe Partei."
+      ],
+      "answer": 1,
+      "explanation": "Der Test zeigt nur, dass die Merkmale nicht unabhängig sind. Über die Stärke sagt er nichts (dafür gibt es Cramér's V aus Block 2), über Ursachen auch nicht."
+    }
+  ]
+}
