@@ -5,7 +5,7 @@
   "scripts": {
     "start": "python3 -m http.server 8000",
     "content": "node tools/content.mjs",
-    "test": "node tools/content.mjs --check"
+    "test": "node tools/content.mjs --check && node tools/progress.test.mjs"
   },
   "devDependencies": {
     "webr": "0.6.1"
