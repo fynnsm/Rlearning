@@ -39,7 +39,7 @@
     "title": "Einfache lineare Regression",
     "date": "2026-12-15",
     "topics": ["Koeffizienten schätzen mit lm()", "Bestimmtheitsmass R²", "Tests und KI der Koeffizienten", "Vorhersage mit predict()", "Residuenanalyse"],
-    "ready": false
+    "ready": true
   },
   {
     "id": 7,

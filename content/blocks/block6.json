@@ -1,0 +1,481 @@
+{
+  "id": 6,
+  "title": "Einfache lineare Regression",
+  "intro": "Wie stark hängt eine Grösse von einer anderen ab, und wie gut kann man sie damit vorhersagen? Die **einfache lineare Regression** legt eine Gerade durch eine Punktwolke. In diesem Block lernst du, das Modell mit `lm()` zu schätzen, die Koeffizienten und R² zu interpretieren, die Steigung zu testen, Vorhersagen zu machen und mit Residuenplots zu prüfen, ob das Modell überhaupt passt.\n\nDie Datensätze (Ring, Bier, Farmer, Böögg) sind im Code direkt eingegeben und ähneln denen aus dem Kurs. Die Zahlen weichen deshalb etwas von den Folien ab.",
+  "goals": [
+    "Ein einfaches lineares Modell mit lm(y ~ x) schätzen und als Gerade in den Scatterplot zeichnen",
+    "Steigung und Achsenabschnitt mit Einheiten interpretieren",
+    "Fits und Residuen berechnen und erklären",
+    "Das Bestimmtheitsmass R² berechnen und interpretieren",
+    "Den summary()-Output vollständig lesen und den t-Test für β₁ = 0 erklären",
+    "Konfidenzintervalle für die Koeffizienten mit confint() bestimmen",
+    "Vorhersagen mit predict() machen und Konfidenz- von Vorhersageintervall unterscheiden",
+    "Die Modellvoraussetzungen mit Tukey-Anscombe- und Normal-QQ-Plot beurteilen"
+  ],
+  "theory": [
+    {
+      "title": "1. Das Modell und die kleinsten Quadrate",
+      "body": "Bei der einfachen linearen Regression erklärt eine metrische Variable **x** (erklärende Variable, Prädiktor) eine andere metrische Variable **y** (Zielvariable). Man legt eine Gerade durch die Punktwolke:\n\n**yᵢ = β₀ + β₁ · xᵢ + εᵢ**, mit εᵢ ~ N(0, σ²)\n\n- **β₀** ist der Achsenabschnitt (Intercept): der Wert der Geraden bei x = 0.\n- **β₁** ist die Steigung: um wie viel y im Mittel zunimmt, wenn x um 1 zunimmt.\n- **εᵢ** ist der Fehler, also das, was die Gerade nicht erklärt.\n\nDie Gerade wird nach der **Methode der kleinsten Quadrate** bestimmt: β₀ und β₁ werden so gewählt, dass die Summe der quadrierten senkrechten Abstände der Punkte zur Geraden möglichst klein ist.\n\nIn R schreibt man das Modell als Formel `y ~ x` («y erklärt durch x»):\n\n`fit <- lm(ring ~ koerper, data = ring)`\n\nZuerst kommt immer die Zielvariable, dann die Tilde, dann die erklärende Variable. Das Beispiel unten zeigt die Ringgrösse in Abhängigkeit der Körpergrösse von 10 Personen (Daten ähnlich wie im Kurs).",
+      "code": "ring <- data.frame(\n  koerper = c(156, 157, 160.8, 158, 165, 161, 166, 168, 180, 163),\n  ring    = c(47.2, 47.7, 49.3, 47.0, 49.0, 48.0, 50.6, 51.6, 53.2, 49.6))\n\nfit <- lm(ring ~ koerper, data = ring)\nfit\n\nplot(ring ~ koerper, data = ring, pch = 21, bg = \"dodgerblue\",\n     xlab = \"Körpergrösse [cm]\", ylab = \"Ringgrösse\")\nabline(fit, col = \"firebrick\", lwd = 2)"
+    },
+    {
+      "title": "2. Koeffizienten interpretieren",
+      "body": "Die Koeffizienten holst du mit `coef(fit)` heraus. `coef(fit)[1]` ist β₀, `coef(fit)[2]` ist β₁.\n\n**Steigung β₁**: «Nimmt x um 1 Einheit zu, nimmt y im Mittel um β₁ Einheiten zu.» Immer mit den Einheiten formulieren. Beim Bier-Beispiel ist β₁ = 0.0192: Pro zusätzlichem Bier steigt der Blutalkohol im Mittel um 0.019 Prozentpunkte (rund 0.2 ‰).\n\nIst β₁ negativ, nimmt y ab, wenn x zunimmt.\n\n**Achsenabschnitt β₀**: der geschätzte Wert von y bei x = 0. Oft ist das inhaltlich sinnlos. Beim Bier ist β₀ = −0.0135, also ein *negativer* Alkoholgehalt bei 0 Bier. Das zeigt eine Grenze des Modells: Es gilt nur im Bereich der beobachteten x-Werte (hier 2 bis 9 Biere). Ausserhalb davon zu rechnen heisst **extrapolieren** und ist riskant.\n\nFür mehrere Einheiten multipliziert man: Bei 3 Bier mehr steigt der Pegel um 3 · β₁.",
+      "code": "bier <- data.frame(\n  biere   = c(5, 2, 9, 8, 3, 7, 3, 5, 3, 5),\n  alkohol = c(0.10, 0.03, 0.19, 0.12, 0.04, 0.095, 0.07, 0.06, 0.02, 0.10))\n\nfit <- lm(alkohol ~ biere, data = bier)\ncoef(fit)\n\n# Steigung allein\ncoef(fit)[2]\n\n# Zunahme bei 3 Bier mehr\n3 * coef(fit)[2]"
+    },
+    {
+      "title": "3. Fitted Values und Residuen",
+      "body": "Für jeden Punkt liefert die Gerade einen Schätzwert, den **Fit**:\n\nŷᵢ = β₀ + β₁ · xᵢ\n\nDie Differenz zwischen beobachtetem und geschätztem Wert heisst **Residuum**:\n\nrᵢ = yᵢ − ŷᵢ\n\n- Positives Residuum: der Punkt liegt **über** der Geraden, das Modell unterschätzt.\n- Negatives Residuum: der Punkt liegt **unter** der Geraden, das Modell überschätzt.\n\nIn R: `fitted(fit)` und `resid(fit)` (oder `residuals(fit)`). Die Residuen summieren sich immer zu 0. Je kleiner die Summe der quadrierten Residuen, desto besser passt die Gerade.",
+      "code": "ring <- data.frame(\n  koerper = c(156, 157, 160.8, 158, 165, 161, 166, 168, 180, 163),\n  ring    = c(47.2, 47.7, 49.3, 47.0, 49.0, 48.0, 50.6, 51.6, 53.2, 49.6))\nfit <- lm(ring ~ koerper, data = ring)\n\n# Fit und Residuum für die 3. Person (160.8 cm, Ring 49.3)\nfitted(fit)[3]\nresid(fit)[3]\n\n# Dasselbe von Hand\nyhat <- coef(fit)[1] + coef(fit)[2] * 160.8\n49.3 - yhat\n\n# Summe der Residuen ist (fast) 0\nsum(resid(fit))"
+    },
+    {
+      "title": "4. Bestimmtheitsmass R²",
+      "body": "Das **Bestimmtheitsmass R²** sagt, welcher Anteil der Varianz von y durch das Modell erklärt wird:\n\nR² = Varianz der Fits / Varianz von y\n\nR² liegt zwischen 0 und 1:\n\n- R² = 0.89 heisst: 89 % der Streuung der Ringgrösse werden durch die Körpergrösse erklärt. Die restlichen 11 % sind unerklärte Streuung (Residuen).\n- R² nahe 0: die Gerade erklärt fast nichts.\n- R² = 1: alle Punkte liegen genau auf der Geraden.\n\nBei der einfachen Regression gilt zudem R² = r², also das Quadrat der Pearson-Korrelation aus Block 2.\n\nIm `summary()`-Output steht R² als `Multiple R-squared`. Direkt holst du es mit `summary(fit)$r.squared`. Das `Adjusted R-squared` wird erst bei der multiplen Regression (Block 7) wichtig.",
+      "code": "ring <- data.frame(\n  koerper = c(156, 157, 160.8, 158, 165, 161, 166, 168, 180, 163),\n  ring    = c(47.2, 47.7, 49.3, 47.0, 49.0, 48.0, 50.6, 51.6, 53.2, 49.6))\nfit <- lm(ring ~ koerper, data = ring)\n\nvar(fitted(fit)) / var(ring$ring)\nsummary(fit)$r.squared\ncor(ring$koerper, ring$ring)^2"
+    },
+    {
+      "title": "5. Den summary()-Output lesen",
+      "body": "`summary(fit)` ist die wichtigste Ausgabe des Blocks. Von oben nach unten:\n\n| Teil | Bedeutung |\n|---|---|\n| `Call` | das geschätzte Modell |\n| `Residuals` | Min, Quartile und Max der Residuen |\n| `Estimate` | die Koeffizienten β₀ `(Intercept)` und β₁ (Zeile mit dem Namen von x) |\n| `Std. Error` | Standardfehler, die Unsicherheit der Schätzung |\n| `t value` | Teststatistik t = Estimate / Std. Error |\n| `Pr(>│t│)` (letzte Spalte) | p-Wert für H₀: β = 0 |\n| Sternchen | drei Sterne: p < 0.001, zwei: p < 0.01, einer: p < 0.05, Punkt: p < 0.1 |\n| `Residual standard error` | geschätzte Streuung σ der Fehler, mit den Freiheitsgraden n − 2 |\n| `Multiple R-squared` | R² |\n| `F-statistic`, `p-value` | Test des ganzen Modells; bei einem Prädiktor gleicher p-Wert wie für β₁ |\n\nDer wichtigste p-Wert steht in der Zeile der erklärenden Variable, nicht beim Intercept.",
+      "code": "bier <- data.frame(\n  biere   = c(5, 2, 9, 8, 3, 7, 3, 5, 3, 5),\n  alkohol = c(0.10, 0.03, 0.19, 0.12, 0.04, 0.095, 0.07, 0.06, 0.02, 0.10))\n\nfit <- lm(alkohol ~ biere, data = bier)\nsummary(fit)"
+    },
+    {
+      "title": "6. t-Test für die Steigung",
+      "body": "Die Koeffizienten sind aus einer Stichprobe geschätzt und deshalb unsicher. Die zentrale Frage: Hat x überhaupt einen Einfluss auf y?\n\n- **H₀: β₁ = 0** (x hat keinen Einfluss, die Gerade ist flach)\n- **Hₐ: β₁ ≠ 0** (x hat einen Einfluss)\n\nTeststatistik: **t = β̂₁ / Standardfehler**, t-verteilt mit **df = n − 2** (n Datenpaare minus 2 geschätzte Koeffizienten).\n\nBeispiel Ring: t = 0.2692 / 0.0343 = 7.85, df = 10 − 2 = 8. Der zweiseitige p-Wert ist `2 * (1 - pt(7.85, 8))` ≈ 0.00005.\n\n**Entscheid** wie in Block 3: Ist p < α (meist 0.05), wird H₀ verworfen. Die erklärende Variable hat dann einen **signifikanten Einfluss** auf die Zielvariable.\n\nAll das rechnet `summary()` bereits aus. Die ganze Koeffiziententabelle bekommst du mit `summary(fit)$coefficients`, den p-Wert der Steigung mit `summary(fit)$coefficients[2, 4]`.",
+      "code": "ring <- data.frame(\n  koerper = c(156, 157, 160.8, 158, 165, 161, 166, 168, 180, 163),\n  ring    = c(47.2, 47.7, 49.3, 47.0, 49.0, 48.0, 50.6, 51.6, 53.2, 49.6))\nfit <- lm(ring ~ koerper, data = ring)\n\ntab <- summary(fit)$coefficients\ntab\n\n# t-Wert und p-Wert von Hand\nt <- tab[2, \"Estimate\"] / tab[2, \"Std. Error\"]\nt\n2 * (1 - pt(abs(t), df = nrow(ring) - 2))"
+    },
+    {
+      "title": "7. Konfidenzintervall für die Koeffizienten",
+      "body": "Statt nur zu testen, kann man ein **Konfidenzintervall** angeben, in dem der wahre Koeffizient mit 95 % Wahrscheinlichkeit liegt:\n\n**β̂₁ ± q · Standardfehler**, mit q = `qt(0.975, df = n - 2)`\n\nIn R: `confint(fit)` (Standard 95 %) oder `confint(fit, level = 0.99)`.\n\nBeispiel Ring: 0.2692 ± 2.306 · 0.0343 ergibt [0.190, 0.348]. Interpretation: Pro cm Körpergrösse nimmt die Ringgrösse im Mittel um 0.19 bis 0.35 zu.\n\n**Zusammenhang mit dem Test:** Enthält das 95%-KI für β₁ die 0 nicht, ist β₁ bei α = 5 % signifikant von 0 verschieden. Enthält es die 0, ist der Einfluss nicht signifikant.",
+      "code": "ring <- data.frame(\n  koerper = c(156, 157, 160.8, 158, 165, 161, 166, 168, 180, 163),\n  ring    = c(47.2, 47.7, 49.3, 47.0, 49.0, 48.0, 50.6, 51.6, 53.2, 49.6))\nfit <- lm(ring ~ koerper, data = ring)\n\nconfint(fit)\n\n# Von Hand\nb1 <- coef(fit)[2]\nse <- summary(fit)$coefficients[2, 2]\nb1 + c(-1, 1) * qt(0.975, df = 8) * se"
+    },
+    {
+      "title": "8. Vorhersagen mit predict()",
+      "body": "Mit dem Modell kann man y für neue x-Werte schätzen. Von Hand: ŷ = β₀ + β₁ · x. In R mit `predict()`, wobei die neuen Werte als `data.frame` mit **genau dem Spaltennamen von x** übergeben werden:\n\n`predict(fit, newdata = data.frame(kuehe = 12))`\n\nZwei Arten von Intervallen:\n\n- `interval = \"confidence\"`: Wo liegt der **mittlere** y-Wert aller Betriebe mit x = 12? Schmal.\n- `interval = \"prediction\"`: Wo liegt der y-Wert **eines einzelnen** neuen Betriebs mit x = 12? Breiter, weil zur Unsicherheit der Geraden noch die Streuung der Einzelwerte dazukommt.\n\nDie Ausgabe hat drei Spalten: `fit` (Schätzwert), `lwr` und `upr` (untere und obere Grenze).\n\nVorsicht bei Vorhersagen ausserhalb des beobachteten x-Bereichs (Extrapolation).",
+      "code": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\n\nfit <- lm(einkommen ~ kuehe, data = farmer)\nneu <- data.frame(kuehe = 12)\n\npredict(fit, newdata = neu)\npredict(fit, newdata = neu, interval = \"confidence\")\npredict(fit, newdata = neu, interval = \"prediction\")\n\n# Mehrere Werte auf einmal\npredict(fit, newdata = data.frame(kuehe = c(5, 10, 20)))"
+    },
+    {
+      "title": "9. Residuenanalyse: Voraussetzungen prüfen",
+      "body": "Tests, Konfidenzintervalle und Vorhersageintervalle stimmen nur, wenn die Voraussetzungen des Modells erfüllt sind:\n\n- die Fehler εᵢ sind **unabhängig**\n- ihr Erwartungswert ist **0** (der Zusammenhang ist wirklich linear)\n- sie haben **konstante Varianz** σ²\n- sie sind **normalverteilt**\n\nGeprüft wird grafisch mit zwei Plots, `plot(fit, which = 1:2)`:\n\n**Tukey-Anscombe-Plot** (Residuals vs Fitted): Residuen gegen die Fits. Zielbild: Punkte unregelmässig um die Nulllinie verteilt «wie Sterne am Nachthimmel». Warnzeichen:\n\n- eine **Kurve** oder ein Bogen: der Zusammenhang ist nicht linear\n- ein **Trichter** (Streuung wird nach rechts grösser): keine konstante Varianz\n\n**Normal-QQ-Plot**: Quantile der Residuen gegen die Quantile der Normalverteilung. Zielbild: Die Punkte liegen ungefähr auf der Geraden. Starke Abweichungen an den Enden deuten auf Ausreisser oder schiefe Verteilungen.\n\nDas Beispiel nimmt den eingebauten Datensatz `cars` (Geschwindigkeit `speed` und Bremsweg `dist`). Der Tukey-Anscombe-Plot zeigt einen leichten Bogen und einen Trichter: Der Bremsweg wächst eher quadratisch mit der Geschwindigkeit.",
+      "code": "fit <- lm(dist ~ speed, data = cars)\n\npar(mfrow = c(1, 2))\nplot(fit, which = 1:2)\npar(mfrow = c(1, 1))\n\n# Dasselbe von Hand\nplot(fitted(fit), resid(fit), xlab = \"Fitted values\", ylab = \"Residuals\",\n     main = \"Tukey-Anscombe-Plot\", pch = 19)\nabline(h = 0, col = \"firebrick\", lty = 2)\n\nqqnorm(resid(fit))\nqqline(resid(fit), col = \"firebrick\")"
+    },
+    {
+      "title": "10. Grenzen der Regression",
+      "body": "Ein paar Dinge, die man bei jeder Regression im Kopf behalten sollte:\n\n- **Korrelation ist nicht Kausalität.** Eine signifikante Steigung zeigt einen Zusammenhang, aber nicht, dass x die Ursache von y ist. Es kann eine dritte Variable dahinterstecken.\n- **Nicht signifikant heisst nicht «kein Zusammenhang».** Bei wenigen Daten kann ein echter Effekt übersehen werden (Fehler 2. Art).\n- **Extrapolation:** Das Modell gilt nur im beobachteten Bereich von x.\n- **Ausreisser** können die Gerade stark verziehen. Immer zuerst den Scatterplot anschauen.\n- **Vorhersagekraft:** Ein kleines R² bedeutet, dass Vorhersagen für einzelne Fälle sehr ungenau sind, auch wenn β₁ signifikant ist.\n\nBeispiel Böögg (Daten ähnlich wie im Kurs): Taugt die Brennzeit des Bööggs am Sechseläuten zur Prognose der Sommertemperatur? Die Steigung ist nicht signifikant (p = 0.21) und R² = 0.12. Die Böögg-Methode taugt nicht als Wetterprognose.",
+      "code": "boegg <- data.frame(\n  brennzeit  = c(17.7, 11.7, 5.7, 13, 7.8, 12, 9.5, 26.2, 10.2, 8.5, 14.5, 6.3, 21, 10.3, 12.8),\n  mittl_temp = c(17.7, 17.6, 21.7, 18.4, 18.3, 18.9, 17.9, 18.8, 19.1, 17.4, 18.6, 19.5, 17.5, 18.2, 19.4))\n\nfit <- lm(mittl_temp ~ brennzeit, data = boegg)\nsummary(fit)\n\nplot(mittl_temp ~ brennzeit, data = boegg, pch = 21, bg = \"orange\",\n     xlab = \"Brennzeit [min]\", ylab = \"Mittlere Sommertemperatur [°C]\")\nabline(fit, col = \"firebrick\", lwd = 2)"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "b6-code-coef",
+      "type": "code",
+      "title": "Koeffizienten schätzen",
+      "prompt": "Bier-Daten: Schätze das Modell alkohol ~ biere mit lm() und gib die beiden Koeffizienten mit coef() aus.",
+      "starter": "bier <- data.frame(\n  biere   = c(5, 2, 9, 8, 3, 7, 3, 5, 3, 5),\n  alkohol = c(0.10, 0.03, 0.19, 0.12, 0.04, 0.095, 0.07, 0.06, 0.02, 0.10))\n",
+      "solution": "bier <- data.frame(\n  biere   = c(5, 2, 9, 8, 3, 7, 3, 5, 3, 5),\n  alkohol = c(0.10, 0.03, 0.19, 0.12, 0.04, 0.095, 0.07, 0.06, 0.02, 0.10))\nfit <- lm(alkohol ~ biere, data = bier)\ncoef(fit)",
+      "hint": "fit <- lm(Zielvariable ~ erklärende Variable, data = bier), danach coef(fit)."
+    },
+    {
+      "id": "b6-code-steigung",
+      "type": "code",
+      "title": "Nur die Steigung",
+      "prompt": "Farmer-Daten: Schätze das Modell einkommen ~ kuehe und gib nur die Steigung β₁ aus.",
+      "starter": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\n",
+      "solution": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\nfit <- lm(einkommen ~ kuehe, data = farmer)\ncoef(fit)[2]",
+      "hint": "coef(fit) liefert zwei Werte. Der zweite ist die Steigung: coef(fit)[2]."
+    },
+    {
+      "id": "b6-code-mehrere",
+      "type": "code",
+      "title": "Effekt von mehreren Einheiten",
+      "prompt": "Bier-Daten: Um wie viel steigt der Blutalkohol laut Modell, wenn jemand 3 Bier mehr trinkt?",
+      "starter": "bier <- data.frame(\n  biere   = c(5, 2, 9, 8, 3, 7, 3, 5, 3, 5),\n  alkohol = c(0.10, 0.03, 0.19, 0.12, 0.04, 0.095, 0.07, 0.06, 0.02, 0.10))\n",
+      "solution": "bier <- data.frame(\n  biere   = c(5, 2, 9, 8, 3, 7, 3, 5, 3, 5),\n  alkohol = c(0.10, 0.03, 0.19, 0.12, 0.04, 0.095, 0.07, 0.06, 0.02, 0.10))\nfit <- lm(alkohol ~ biere, data = bier)\n3 * coef(fit)[2]",
+      "hint": "Pro Bier steigt der Wert um β₁. Für 3 Bier multiplizierst du mit 3."
+    },
+    {
+      "id": "b6-code-r2",
+      "type": "code",
+      "title": "R² herausholen",
+      "prompt": "Farmer-Daten: Gib das Bestimmtheitsmass R² des Modells einkommen ~ kuehe aus.",
+      "starter": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\n",
+      "solution": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\nfit <- lm(einkommen ~ kuehe, data = farmer)\nsummary(fit)$r.squared",
+      "hint": "summary(fit)$r.squared"
+    },
+    {
+      "id": "b6-code-r2-hand",
+      "type": "code",
+      "title": "R² von Hand",
+      "prompt": "Ring-Daten: Berechne R² ohne summary(), als Varianz der Fits geteilt durch die Varianz von y.",
+      "starter": "ring <- data.frame(\n  koerper = c(156, 157, 160.8, 158, 165, 161, 166, 168, 180, 163),\n  ring    = c(47.2, 47.7, 49.3, 47.0, 49.0, 48.0, 50.6, 51.6, 53.2, 49.6))\nfit <- lm(ring ~ koerper, data = ring)\n",
+      "solution": "ring <- data.frame(\n  koerper = c(156, 157, 160.8, 158, 165, 161, 166, 168, 180, 163),\n  ring    = c(47.2, 47.7, 49.3, 47.0, 49.0, 48.0, 50.6, 51.6, 53.2, 49.6))\nfit <- lm(ring ~ koerper, data = ring)\nvar(fitted(fit)) / var(ring$ring)",
+      "hint": "fitted(fit) gibt die Schätzwerte. var(...) / var(ring$ring)."
+    },
+    {
+      "id": "b6-code-residuum",
+      "type": "code",
+      "title": "Residuum einer Beobachtung",
+      "prompt": "Ring-Daten: Berechne das Residuum der 9. Person (180 cm, Ringgrösse 53.2).",
+      "starter": "ring <- data.frame(\n  koerper = c(156, 157, 160.8, 158, 165, 161, 166, 168, 180, 163),\n  ring    = c(47.2, 47.7, 49.3, 47.0, 49.0, 48.0, 50.6, 51.6, 53.2, 49.6))\nfit <- lm(ring ~ koerper, data = ring)\n",
+      "solution": "ring <- data.frame(\n  koerper = c(156, 157, 160.8, 158, 165, 161, 166, 168, 180, 163),\n  ring    = c(47.2, 47.7, 49.3, 47.0, 49.0, 48.0, 50.6, 51.6, 53.2, 49.6))\nfit <- lm(ring ~ koerper, data = ring)\nresid(fit)[9]",
+      "hint": "resid(fit) liefert alle Residuen, mit [9] wählst du das neunte aus. Oder von Hand: 53.2 minus Fit."
+    },
+    {
+      "id": "b6-code-pwert",
+      "type": "code",
+      "title": "p-Wert der Steigung",
+      "prompt": "Farmer-Daten: Gib den p-Wert für den Test H₀: β₁ = 0 aus (Modell einkommen ~ kuehe).",
+      "starter": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\n",
+      "solution": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\nfit <- lm(einkommen ~ kuehe, data = farmer)\nsummary(fit)$coefficients[2, 4]",
+      "hint": "summary(fit)$coefficients ist eine Tabelle. Zeile 2 ist kuehe, Spalte 4 ist der p-Wert."
+    },
+    {
+      "id": "b6-code-t-hand",
+      "type": "code",
+      "title": "t-Wert von Hand",
+      "prompt": "Im Output steht für biere: Estimate 0.019200, Std. Error 0.003328. Berechne den t-Wert.",
+      "starter": "",
+      "solution": "0.0192 / 0.003328",
+      "hint": "t = Estimate / Std. Error."
+    },
+    {
+      "id": "b6-code-p-hand",
+      "type": "code",
+      "title": "p-Wert aus dem t-Wert",
+      "prompt": "Der t-Wert der Steigung ist 5.769, es gibt 10 Datenpaare. Berechne den zweiseitigen p-Wert mit pt().",
+      "starter": "",
+      "solution": "2 * (1 - pt(5.769, df = 10 - 2))",
+      "hint": "df = n − 2. Zweiseitig: 2 * (1 - pt(t, df))."
+    },
+    {
+      "id": "b6-code-confint",
+      "type": "code",
+      "title": "Konfidenzintervall der Steigung",
+      "prompt": "Farmer-Daten: Gib das 95%-Konfidenzintervall für die Steigung (kuehe) aus. Nur die Zeile von kuehe.",
+      "starter": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\n",
+      "solution": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\nfit <- lm(einkommen ~ kuehe, data = farmer)\nconfint(fit)[2, ]",
+      "hint": "confint(fit) gibt eine Tabelle mit beiden Koeffizienten. Mit [2, ] nimmst du die zweite Zeile."
+    },
+    {
+      "id": "b6-code-confint-hand",
+      "type": "code",
+      "title": "KI von Hand",
+      "prompt": "Ring: β̂₁ = 0.26921, Standardfehler 0.03429, n = 10. Berechne die untere Grenze des 95%-Konfidenzintervalls.",
+      "starter": "",
+      "solution": "0.26921 - qt(0.975, df = 8) * 0.03429",
+      "hint": "β̂₁ − q · SE mit q = qt(0.975, df = n − 2)."
+    },
+    {
+      "id": "b6-code-predict",
+      "type": "code",
+      "title": "Vorhersage",
+      "prompt": "Farmer-Daten: Welches Einkommen sagt das Modell für einen Betrieb mit 12 Kühen voraus? Nutze predict().",
+      "starter": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\n",
+      "solution": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\nfit <- lm(einkommen ~ kuehe, data = farmer)\npredict(fit, newdata = data.frame(kuehe = 12))",
+      "hint": "predict(fit, newdata = data.frame(kuehe = 12)). Der Spaltenname muss genau kuehe heissen."
+    },
+    {
+      "id": "b6-code-predict-hand",
+      "type": "code",
+      "title": "Vorhersage von Hand",
+      "prompt": "Bier-Daten: Berechne den vorhergesagten Blutalkohol für 4 Bier ohne predict(), nur mit coef().",
+      "starter": "bier <- data.frame(\n  biere   = c(5, 2, 9, 8, 3, 7, 3, 5, 3, 5),\n  alkohol = c(0.10, 0.03, 0.19, 0.12, 0.04, 0.095, 0.07, 0.06, 0.02, 0.10))\n",
+      "solution": "bier <- data.frame(\n  biere   = c(5, 2, 9, 8, 3, 7, 3, 5, 3, 5),\n  alkohol = c(0.10, 0.03, 0.19, 0.12, 0.04, 0.095, 0.07, 0.06, 0.02, 0.10))\nfit <- lm(alkohol ~ biere, data = bier)\ncoef(fit)[1] + coef(fit)[2] * 4",
+      "hint": "ŷ = β₀ + β₁ · x, also coef(fit)[1] + coef(fit)[2] * 4."
+    },
+    {
+      "id": "b6-code-pi",
+      "type": "code",
+      "title": "Vorhersageintervall",
+      "prompt": "Bier-Daten: Berechne das 95%-Vorhersageintervall für eine Person, die 4 Bier getrunken hat.",
+      "starter": "bier <- data.frame(\n  biere   = c(5, 2, 9, 8, 3, 7, 3, 5, 3, 5),\n  alkohol = c(0.10, 0.03, 0.19, 0.12, 0.04, 0.095, 0.07, 0.06, 0.02, 0.10))\n",
+      "solution": "bier <- data.frame(\n  biere   = c(5, 2, 9, 8, 3, 7, 3, 5, 3, 5),\n  alkohol = c(0.10, 0.03, 0.19, 0.12, 0.04, 0.095, 0.07, 0.06, 0.02, 0.10))\nfit <- lm(alkohol ~ biere, data = bier)\npredict(fit, newdata = data.frame(biere = 4), interval = \"prediction\")",
+      "hint": "predict(..., interval = \"prediction\") für eine einzelne Person."
+    },
+    {
+      "id": "b6-num-df",
+      "type": "numeric",
+      "title": "Freiheitsgrade",
+      "prompt": "Eine einfache Regression wird mit 20 Bauernhöfen gerechnet. Wie viele Freiheitsgrade hat der t-Test für die Steigung?",
+      "answer": 18,
+      "tolerance": 0,
+      "explanation": "df = Anzahl Datenpaare − Anzahl Koeffizienten = 20 − 2 = 18. Das steht auch im Output: `on 18 degrees of freedom`."
+    },
+    {
+      "id": "b6-num-fit",
+      "type": "numeric",
+      "title": "Fit von Hand",
+      "prompt": "Ein Modell lautet ŷ = 666.7 + 19.9 · kuehe. Welches Einkommen sagt es für 10 Kühe voraus?",
+      "answer": 865.7,
+      "tolerance": 0.1,
+      "explanation": "666.7 + 19.9 · 10 = 865.7."
+    },
+    {
+      "id": "b6-out-steigung",
+      "type": "output",
+      "title": "Output lesen: Steigung",
+      "code": "bier <- data.frame(\n  biere   = c(5, 2, 9, 8, 3, 7, 3, 5, 3, 5),\n  alkohol = c(0.10, 0.03, 0.19, 0.12, 0.04, 0.095, 0.07, 0.06, 0.02, 0.10))\nsummary(lm(alkohol ~ biere, data = bier))",
+      "prompt": "Wie lautet die korrekte Interpretation der Steigung?",
+      "options": [
+        "Pro zusätzlichem Bier steigt der Blutalkohol im Mittel um 0.0192.",
+        "Pro zusätzlichem Bier steigt der Blutalkohol um 0.0033.",
+        "Ohne Bier hat man einen Blutalkohol von 0.0192.",
+        "81 % der Personen haben nach einem Bier mehr Alkohol im Blut."
+      ],
+      "answer": 0,
+      "explanation": "Die Steigung steht in der Zeile `biere` unter `Estimate`: 0.0192. 0.0033 ist ihr Standardfehler, der Wert bei 0 Bier ist der Intercept (−0.0135).",
+      "output": "\nCall:\nlm(formula = alkohol ~ biere, data = bier)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-0.0259 -0.0219  0.0005  0.0175  0.0307 \n\nCoefficients:\n             Estimate Std. Error t value Pr(>|t|)    \n(Intercept) -0.013500   0.018229  -0.741  0.48011    \nbiere        0.019200   0.003328   5.769  0.00042 ***\n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 0.02353 on 8 degrees of freedom\nMultiple R-squared:  0.8062,\tAdjusted R-squared:  0.782 \nF-statistic: 33.28 on 1 and 8 DF,  p-value: 0.0004197\n"
+    },
+    {
+      "id": "b6-out-r2",
+      "type": "output",
+      "title": "Output lesen: R²",
+      "code": "bier <- data.frame(\n  biere   = c(5, 2, 9, 8, 3, 7, 3, 5, 3, 5),\n  alkohol = c(0.10, 0.03, 0.19, 0.12, 0.04, 0.095, 0.07, 0.06, 0.02, 0.10))\nsummary(lm(alkohol ~ biere, data = bier))",
+      "prompt": "Wie interpretierst du R² in diesem Output?",
+      "options": [
+        "81 % der Streuung des Blutalkohols werden durch die Anzahl Biere erklärt.",
+        "Das Modell liegt in 81 % der Fälle richtig.",
+        "Die Korrelation zwischen Bier und Alkohol ist 0.81.",
+        "Mit 81 % Wahrscheinlichkeit hat Bier einen Einfluss."
+      ],
+      "answer": 0,
+      "explanation": "`Multiple R-squared: 0.8062`: Rund 81 % der Varianz der Zielvariable werden durch das Modell erklärt. Die Korrelation wäre √0.8062 ≈ 0.90.",
+      "output": "\nCall:\nlm(formula = alkohol ~ biere, data = bier)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-0.0259 -0.0219  0.0005  0.0175  0.0307 \n\nCoefficients:\n             Estimate Std. Error t value Pr(>|t|)    \n(Intercept) -0.013500   0.018229  -0.741  0.48011    \nbiere        0.019200   0.003328   5.769  0.00042 ***\n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 0.02353 on 8 degrees of freedom\nMultiple R-squared:  0.8062,\tAdjusted R-squared:  0.782 \nF-statistic: 33.28 on 1 and 8 DF,  p-value: 0.0004197\n"
+    },
+    {
+      "id": "b6-out-pwert",
+      "type": "output",
+      "title": "Output lesen: p-Wert der Steigung",
+      "code": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\nsummary(lm(einkommen ~ kuehe, data = farmer))",
+      "prompt": "Welche Zahl ist der p-Wert für den Test H₀: β₁ = 0 (Einfluss der Anzahl Kühe)?",
+      "options": [
+        "5.24e-05",
+        "1.42e-10",
+        "3.787",
+        "0.6063"
+      ],
+      "answer": 0,
+      "explanation": "Der p-Wert steht in der Zeile `kuehe` unter `Pr(>|t|)`: 5.24 · 10⁻⁵. 1.42e-10 ist der p-Wert des Intercepts, 3.787 der Standardfehler, 0.6063 das R².",
+      "output": "\nCall:\nlm(formula = einkommen ~ kuehe, data = farmer)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-176.33  -70.65  -15.81   41.52  314.13 \n\nCoefficients:\n            Estimate Std. Error t value Pr(>|t|)    \n(Intercept)  666.671     51.375  12.977 1.42e-10 ***\nkuehe         19.943      3.787   5.266 5.24e-05 ***\n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 116.3 on 18 degrees of freedom\nMultiple R-squared:  0.6063,\tAdjusted R-squared:  0.5845 \nF-statistic: 27.73 on 1 and 18 DF,  p-value: 5.245e-05\n"
+    },
+    {
+      "id": "b6-out-entscheid",
+      "type": "output",
+      "title": "Output lesen: Testentscheid",
+      "code": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\nsummary(lm(einkommen ~ kuehe, data = farmer))",
+      "prompt": "Was folgt bei α = 5 % für die Anzahl Kühe?",
+      "options": [
+        "H₀: β₁ = 0 wird verworfen. Die Anzahl Kühe hat einen signifikanten Einfluss auf das Einkommen.",
+        "H₀ wird beibehalten, weil R² nur 0.61 ist.",
+        "H₀ wird verworfen, weil der Intercept signifikant ist.",
+        "Man kann nichts sagen, weil die Residuen bis 314 gehen."
+      ],
+      "answer": 0,
+      "explanation": "p = 0.0000524 < 0.05, also H₀ verwerfen. Massgebend ist die Zeile `kuehe`. Ein mittleres R² ändert nichts an der Signifikanz.",
+      "output": "\nCall:\nlm(formula = einkommen ~ kuehe, data = farmer)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-176.33  -70.65  -15.81   41.52  314.13 \n\nCoefficients:\n            Estimate Std. Error t value Pr(>|t|)    \n(Intercept)  666.671     51.375  12.977 1.42e-10 ***\nkuehe         19.943      3.787   5.266 5.24e-05 ***\n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 116.3 on 18 degrees of freedom\nMultiple R-squared:  0.6063,\tAdjusted R-squared:  0.5845 \nF-statistic: 27.73 on 1 and 18 DF,  p-value: 5.245e-05\n"
+    },
+    {
+      "id": "b6-out-t",
+      "type": "output",
+      "title": "Output lesen: t-Wert",
+      "code": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\nsummary(lm(einkommen ~ kuehe, data = farmer))",
+      "prompt": "Wie kommt der t-Wert 5.266 für kuehe zustande?",
+      "options": [
+        "19.943 / 3.787",
+        "666.671 / 51.375",
+        "19.943 · 3.787",
+        "0.6063 / 116.3"
+      ],
+      "answer": 0,
+      "explanation": "t = Estimate / Std. Error = 19.943 / 3.787 = 5.266. Er misst, wie viele Standardfehler die Schätzung von 0 entfernt ist.",
+      "output": "\nCall:\nlm(formula = einkommen ~ kuehe, data = farmer)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-176.33  -70.65  -15.81   41.52  314.13 \n\nCoefficients:\n            Estimate Std. Error t value Pr(>|t|)    \n(Intercept)  666.671     51.375  12.977 1.42e-10 ***\nkuehe         19.943      3.787   5.266 5.24e-05 ***\n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 116.3 on 18 degrees of freedom\nMultiple R-squared:  0.6063,\tAdjusted R-squared:  0.5845 \nF-statistic: 27.73 on 1 and 18 DF,  p-value: 5.245e-05\n"
+    },
+    {
+      "id": "b6-out-nichtsig",
+      "type": "output",
+      "title": "Output lesen: Böögg",
+      "code": "boegg <- data.frame(\n  brennzeit  = c(17.7, 11.7, 5.7, 13, 7.8, 12, 9.5, 26.2, 10.2, 8.5, 14.5, 6.3, 21, 10.3, 12.8),\n  mittl_temp = c(17.7, 17.6, 21.7, 18.4, 18.3, 18.9, 17.9, 18.8, 19.1, 17.4, 18.6, 19.5, 17.5, 18.2, 19.4))\nsummary(lm(mittl_temp ~ brennzeit, data = boegg))",
+      "prompt": "Taugt die Brennzeit des Bööggs zur Prognose der Sommertemperatur?",
+      "options": [
+        "Nein. Die Steigung ist nicht signifikant (p = 0.212) und R² ist nur 0.12.",
+        "Ja. Der Intercept ist hoch signifikant (p = 5.26e-13).",
+        "Ja. Je länger der Böögg brennt, desto wärmer der Sommer.",
+        "Nein, weil der Residual standard error grösser als 1 ist."
+      ],
+      "answer": 0,
+      "explanation": "Massgebend ist die Zeile `brennzeit`: p = 0.212 > 0.05. Der Intercept testet nur, ob die Temperatur bei Brennzeit 0 von 0 °C verschieden ist, das ist inhaltlich bedeutungslos.",
+      "output": "\nCall:\nlm(formula = mittl_temp ~ brennzeit, data = boegg)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-1.4670 -0.5819 -0.1651  0.4163  2.6452 \n\nCoefficients:\n            Estimate Std. Error t value Pr(>|t|)    \n(Intercept) 19.43717    0.69423  27.998 5.26e-13 ***\nbrennzeit   -0.06708    0.05108  -1.313    0.212    \n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 1.064 on 13 degrees of freedom\nMultiple R-squared:  0.1171,\tAdjusted R-squared:  0.0492 \nF-statistic: 1.724 on 1 and 13 DF,  p-value: 0.2118\n"
+    },
+    {
+      "id": "b6-out-predict",
+      "type": "output",
+      "title": "Output lesen: Vorhersageintervall",
+      "code": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\nfit <- lm(einkommen ~ kuehe, data = farmer)\nneu <- data.frame(kuehe = 12)\npredict(fit, newdata = neu, interval = \"confidence\")\npredict(fit, newdata = neu, interval = \"prediction\")",
+      "prompt": "Ein neuer Betrieb hat 12 Kühe. In welchem Bereich liegt sein Einkommen mit 95 % Wahrscheinlichkeit?",
+      "options": [
+        "656 bis 1156",
+        "851 bis 961",
+        "genau 906",
+        "559 bis 775"
+      ],
+      "answer": 0,
+      "explanation": "Für einen einzelnen neuen Betrieb nimmt man das Vorhersageintervall (zweite Ausgabe, `interval = \"prediction\"`). Das schmalere Intervall 851 bis 961 gilt für das mittlere Einkommen aller Betriebe mit 12 Kühen.",
+      "output": "       fit     lwr      upr\n1 905.9828 851.316 960.6496\n       fit      lwr     upr\n1 905.9828 655.6957 1156.27"
+    },
+    {
+      "id": "b6-out-confint",
+      "type": "output",
+      "title": "Output lesen: confint()",
+      "code": "farmer <- data.frame(\n  kuehe     = c(18, 0, 14, 6, 1, 5, 15, 10, 24, 15, 3, 12, 22, 8, 10, 21, 9, 6, 17, 18),\n  einkommen = c(960, 830, 1260, 610, 590, 900, 820, 880, 1140, 1050,\n                690, 880, 1110, 780, 900, 1060, 840, 690, 920, 1090))\nfit <- lm(einkommen ~ kuehe, data = farmer)\nconfint(fit)",
+      "prompt": "Wie interpretierst du die Zeile `kuehe`?",
+      "options": [
+        "Pro zusätzlicher Kuh steigt das Einkommen im Mittel um 12 bis 28 Dollar (95 % Konfidenz).",
+        "95 % der Betriebe haben zwischen 12 und 28 Kühe.",
+        "Das Einkommen liegt mit 95 % Wahrscheinlichkeit zwischen 12 und 28.",
+        "Die Steigung ist nicht signifikant, weil das Intervall breit ist."
+      ],
+      "answer": 0,
+      "explanation": "Das ist das 95%-KI für β₁. Es enthält die 0 nicht, die Steigung ist also bei α = 5 % signifikant, passend zum p-Wert 5.24e-05.",
+      "output": "                2.5 %    97.5 %\n(Intercept) 558.73576 774.60536\nkuehe        11.98563  27.89975"
+    },
+    {
+      "id": "b6-mc-formel",
+      "type": "mc",
+      "title": "Formel richtig herum",
+      "prompt": "Man will das Herzgewicht hwt aus dem Körpergewicht bwt vorhersagen. Welcher Aufruf ist richtig?",
+      "options": [
+        "lm(hwt ~ bwt, data = d)",
+        "lm(bwt ~ hwt, data = d)",
+        "lm(d$hwt, d$bwt)",
+        "cor(hwt ~ bwt, data = d)"
+      ],
+      "answer": 0,
+      "explanation": "Links der Tilde steht die Zielvariable (was vorhergesagt wird), rechts die erklärende Variable."
+    },
+    {
+      "id": "b6-mc-intercept",
+      "type": "mc",
+      "title": "Negativer Achsenabschnitt",
+      "prompt": "Das Bier-Modell liefert für 0 Bier einen negativen Blutalkohol (β₀ = −0.0135). Was bedeutet das?",
+      "options": [
+        "Das Modell ist falsch und darf nicht verwendet werden.",
+        "x = 0 liegt ausserhalb der beobachteten Daten (2 bis 9 Biere). Dort sollte man das Modell nicht anwenden.",
+        "Wer kein Bier trinkt, baut Alkohol ab.",
+        "Der Test für β₁ ist dadurch ungültig."
+      ],
+      "answer": 1,
+      "explanation": "Der Intercept ist eine Extrapolation auf x = 0. Im beobachteten Bereich beschreibt das Modell die Daten gut, ausserhalb davon nicht zwingend."
+    },
+    {
+      "id": "b6-mc-h0",
+      "type": "mc",
+      "title": "Hypothesen der Steigung",
+      "prompt": "Welche Nullhypothese testet der p-Wert in der Zeile der erklärenden Variable im summary()-Output?",
+      "options": [
+        "H₀: β₁ = 0, x hat keinen Einfluss auf y",
+        "H₀: β₁ ≠ 0",
+        "H₀: R² = 1",
+        "H₀: die Residuen sind normalverteilt"
+      ],
+      "answer": 0,
+      "explanation": "Standardmässig wird jeder Koeffizient zweiseitig gegen 0 getestet. Ist β₁ = 0, wäre die Gerade flach und x ohne Einfluss."
+    },
+    {
+      "id": "b6-mc-ki-null",
+      "type": "mc",
+      "title": "KI und Test",
+      "prompt": "Das 95%-Konfidenzintervall für β₁ ist [−0.20, 0.07]. Was gilt für den Test H₀: β₁ = 0 bei α = 5 %?",
+      "options": [
+        "H₀ wird verworfen, β₁ ist signifikant.",
+        "H₀ wird nicht verworfen, weil das Intervall die 0 enthält.",
+        "β₁ ist signifikant negativ, weil die untere Grenze negativ ist.",
+        "Daraus lässt sich nichts über den Test sagen."
+      ],
+      "answer": 1,
+      "explanation": "Enthält das 95%-KI die 0, ist 0 ein plausibler Wert für β₁. Der Test ist dann bei α = 5 % nicht signifikant."
+    },
+    {
+      "id": "b6-mc-ta-plot",
+      "type": "mc",
+      "title": "Tukey-Anscombe-Plot",
+      "prompt": "Im Tukey-Anscombe-Plot bilden die Residuen einen deutlichen Bogen (U-Form). Was bedeutet das?",
+      "options": [
+        "Die Residuen sind nicht normalverteilt.",
+        "Der Zusammenhang ist nicht linear, das Modell ist falsch spezifiziert.",
+        "Alles in Ordnung, die Punkte streuen um 0.",
+        "Die Daten sind abhängig, weil sie sortiert sind."
+      ],
+      "answer": 1,
+      "explanation": "Eine Kurve im Tukey-Anscombe-Plot zeigt, dass der Erwartungswert der Fehler nicht überall 0 ist: Eine Gerade passt nicht. Abhilfe ist z.B. eine Transformation (Block 7)."
+    },
+    {
+      "id": "b6-mc-trichter",
+      "type": "mc",
+      "title": "Trichterform",
+      "prompt": "Im Tukey-Anscombe-Plot wird die Streuung der Residuen von links nach rechts immer grösser. Welche Voraussetzung ist verletzt?",
+      "options": [
+        "Konstante Varianz der Fehler",
+        "Normalverteilung der Fehler",
+        "Unabhängigkeit der Fehler",
+        "Keine, das ist normal"
+      ],
+      "answer": 0,
+      "explanation": "Ein Trichter heisst, dass die Varianz der Fehler mit dem Fit wächst. Die Standardfehler, Tests und Intervalle stimmen dann nicht mehr."
+    },
+    {
+      "id": "b6-mc-qq",
+      "type": "mc",
+      "title": "Normal-QQ-Plot",
+      "prompt": "Wofür schaut man den Normal-QQ-Plot der Residuen an?",
+      "options": [
+        "Um zu prüfen, ob die Residuen ungefähr normalverteilt sind",
+        "Um die Linearität des Zusammenhangs zu prüfen",
+        "Um R² abzulesen",
+        "Um die Steigung zu schätzen"
+      ],
+      "answer": 0,
+      "explanation": "Liegen die Punkte im QQ-Plot ungefähr auf der Geraden, ist die Normalverteilungsannahme vertretbar."
+    },
+    {
+      "id": "b6-mc-intervalle",
+      "type": "mc",
+      "title": "Konfidenz- oder Vorhersageintervall?",
+      "prompt": "Warum ist das Vorhersageintervall immer breiter als das Konfidenzintervall für denselben x-Wert?",
+      "options": [
+        "Weil es für einen einzelnen Wert gilt und zusätzlich die Streuung der Einzelwerte um die Gerade enthält.",
+        "Weil es mit 99 % statt 95 % rechnet.",
+        "Weil es nur für Extrapolationen verwendet wird.",
+        "Das stimmt nicht, die beiden sind gleich breit."
+      ],
+      "answer": 0,
+      "explanation": "Das Konfidenzintervall erfasst nur die Unsicherheit der Geraden (des Mittelwerts). Ein einzelner neuer Fall streut zusätzlich um diese Gerade."
+    },
+    {
+      "id": "b6-mc-kausal",
+      "type": "mc",
+      "title": "Zusammenhang oder Ursache?",
+      "prompt": "In einer Regression ist die Steigung von «Glacé-Verkäufe» auf «Badeunfälle» hoch signifikant. Was darf man schliessen?",
+      "options": [
+        "Glacé essen verursacht Badeunfälle.",
+        "Es gibt einen Zusammenhang. Eine Ursache ist damit nicht gezeigt, beide hängen z.B. vom Wetter ab.",
+        "Das Modell ist falsch, weil es keinen Sinn ergibt.",
+        "Badeunfälle verursachen Glacé-Verkäufe."
+      ],
+      "answer": 1,
+      "explanation": "Regression zeigt Zusammenhänge, keine Kausalität. Hier steckt eine Drittvariable (warmes Wetter) dahinter."
+    },
+    {
+      "id": "b6-mc-r2-p",
+      "type": "mc",
+      "title": "Signifikant, aber kleines R²",
+      "prompt": "Eine Regression mit n = 5000 ergibt p < 0.001 für β₁, aber R² = 0.02. Was stimmt?",
+      "options": [
+        "Das Modell erklärt fast die ganze Streuung.",
+        "x hat einen nachweisbaren Einfluss, erklärt aber nur 2 % der Streuung. Vorhersagen für Einzelfälle sind sehr ungenau.",
+        "Das ist unmöglich, ein signifikantes β₁ braucht ein grosses R².",
+        "Man muss H₀ beibehalten, weil R² klein ist."
+      ],
+      "answer": 1,
+      "explanation": "Bei grossem n werden auch schwache Zusammenhänge signifikant. R² sagt, wie viel erklärt wird. Signifikanz ist nicht gleich Relevanz (wie in Block 3)."
+    }
+  ]
+}
