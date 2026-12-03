@@ -1,0 +1,540 @@
+{
+  "id": 2,
+  "title": "Bivariate Datenanalyse",
+  "intro": "Bisher hast du eine Variable allein beschrieben. Spannend wird es, wenn man **zwei Variablen gemeinsam** anschaut: Haben Raucher häufiger einen Herzinfarkt? Sind schwere Autos durstiger? In diesem Block lernst du Kreuztabellen und bedingte Häufigkeiten, die Zusammenhangsmasse **relatives Risiko**, **Odds Ratio** und **Cramér's V**, die Korrelation nach **Pearson** und **Spearman** und die passenden Grafiken. Das Motto: «Let the data speak».",
+  "goals": [
+    "Je nach Skalenniveau die passende Darstellung und Kennzahl für zwei Variablen wählen",
+    "Eine Kreuztabelle mit matrix() oder table() erzeugen und Randsummen anfügen",
+    "Relative und bedingte Häufigkeiten mit proportions() berechnen und richtig lesen",
+    "Relatives Risiko und Odds Ratio berechnen und in einem Satz interpretieren",
+    "Den Zusammenhang zweier nominaler Merkmale mit Cramér's V beurteilen",
+    "Kovarianz, Pearson- und Spearman-Korrelation berechnen und unterscheiden",
+    "Korrelation und Kausalität auseinanderhalten",
+    "Streudiagramm, gruppierte Balken, Mosaikplot und Boxplot nach Gruppen erstellen"
+  ],
+  "theory": [
+    {
+      "title": "1. Welche Darstellung passt?",
+      "body": "Wie man zwei Variablen gemeinsam beschreibt, hängt von ihrem **Skalenniveau** ab:\n\n| | nominal / ordinal | metrisch |\n|---|---|---|\n| **nominal / ordinal** | Kreuztabelle, bedingte Häufigkeiten, Cramér's V, relatives Risiko; Balken- oder Mosaikplot | Kennzahlen pro Gruppe; Boxplot nach Gruppen |\n| **metrisch** | (wie links) | Kovarianz, Korrelation nach Pearson oder Spearman; Streudiagramm |\n\nDie erste Frage bei jeder bivariaten Analyse ist also: Welche Skala haben meine beiden Variablen?"
+    },
+    {
+      "title": "2. Kreuztabellen erzeugen",
+      "body": "Eine **Kreuztabelle** (Kontingenztabelle) zählt, wie oft jede Kombination zweier Merkmale vorkommt.\n\nLiegen die Zahlen schon vor (z.B. aus einem Buch), tippst du sie mit `matrix()` ein. Achtung: **die Matrix wird spaltenweise aufgefüllt**. Mit `dimnames` gibst du Zeilen und Spalten Namen.\n\nHast du die Rohdaten (eine Zeile pro Person), erzeugt `table(d$a, d$b)` die Tabelle. Die erste Variable kommt in die Zeilen, die zweite in die Spalten.\n\n`addmargins(tab)` hängt die **Randsummen** an: Zeilensummen, Spaltensummen und die Gesamtzahl n. Die Randsummen sind die Randverteilungen, also die Verteilung jeder Variable für sich allein.",
+      "code": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\nm\n\naddmargins(m)\n\n# Aus Rohdaten: Getriebe (0 = Automat, 1 = manuell) und Anzahl Gänge\ntable(Getriebe = mtcars$am, Gaenge = mtcars$gear)"
+    },
+    {
+      "title": "3. Relative und bedingte Häufigkeiten",
+      "body": "Absolute Zahlen sind schwer zu vergleichen, wenn die Gruppen verschieden gross sind. Darum rechnet man mit Anteilen:\n\n- `proportions(tab)`: Anteile am **Total**. Alle Zellen zusammen ergeben 1.\n- `proportions(tab, margin = 1)`: **zeilenweise bedingt**. Jede Zeile ergibt 1.\n- `proportions(tab, margin = 2)`: **spaltenweise bedingt**. Jede Spalte ergibt 1.\n\n(`prop.table()` ist der ältere Name derselben Funktion.)\n\nBeim Lesen hilft der Satz «**Unter den …** sind … %». Bei `margin = 1` mit Rauchern in den Zeilen: «Unter den Rauchern hatten 49.9 % einen Herzinfarkt, unter den Nichtrauchern 20.6 %.» Bei `margin = 2`: «Unter den Herzinfarkt-Patienten sind 65.6 % Raucher.» Das sind zwei völlig verschiedene Aussagen.\n\n**Unabhängigkeit:** Zwei Merkmale sind unabhängig, wenn die bedingten Verteilungen in allen Gruppen gleich sind, also z.B. Raucher und Nichtraucher gleich oft einen Herzinfarkt haben. Je stärker sich die bedingten Anteile unterscheiden, desto stärker der Zusammenhang.\n\nIn RStudio zeigt `DescTools::PercTable(tab, rfrq = \"111\")` alles auf einmal.",
+      "code": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\n\n# Anteile am Total\nround(proportions(m), 4)\n\n# Herzinfarkt-Anteil innerhalb Raucher bzw. Nichtraucher\nround(proportions(m, margin = 1), 4)\n\n# Raucher-Anteil innerhalb der Herzinfarkt-Gruppen\nround(proportions(m, margin = 2), 4)"
+    },
+    {
+      "title": "4. Relatives Risiko und Odds Ratio",
+      "body": "Für 2×2-Tabellen aus der Epidemiologie gibt es zwei handliche Kennzahlen. Die Tabelle muss so aufgebaut sein: Zeilen = Exposition (ja, nein), Spalten = Ereignis (ja, nein).\n\n| | Ereignis ja | Ereignis nein |\n|---|---|---|\n| **exponiert** | a | b |\n| **nicht exponiert** | c | d |\n\n**Relatives Risiko** = Risiko der Exponierten / Risiko der Nichtexponierten:\n\nRR = [a / (a + b)] / [c / (c + d)]\n\nBeim Raucher-Beispiel: (172 / 345) / (90 / 436) = 0.4986 / 0.2064 = **2.415**. «Das Risiko für einen Herzinfarkt ist bei Rauchern rund 2.4-mal so hoch wie bei Nichtrauchern.»\n\n- RR = 1: kein Zusammenhang\n- RR > 1: Exposition erhöht das Risiko\n- RR < 1: Exposition senkt das Risiko (z.B. eine Impfung)\n\n**Odds Ratio** = Verhältnis der Chancen: OR = (a · d) / (b · c). Die «Odds» sind Treffer zu Nicht-Treffer, also a / b statt a / (a + b). Bei seltenen Ereignissen sind OR und RR fast gleich.\n\nIn R: `RelRisk(m)` und `OddsRatio(m)` aus DescTools (hier im Browser nachgebaut).",
+      "code": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\n\n# Von Hand\nrisiko_raucher <- 172 / (172 + 173)\nrisiko_nicht   <-  90 / ( 90 + 346)\nrisiko_raucher / risiko_nicht\n\n# Mit DescTools-Funktionen\nRelRisk(m)\nOddsRatio(m)"
+    },
+    {
+      "title": "5. Cramér's V und Kontingenzkoeffizient",
+      "body": "Für Tabellen beliebiger Grösse mit nominalen Merkmalen misst **Cramér's V** die Stärke des Zusammenhangs.\n\nIdee: Wären die Merkmale unabhängig, könnte man für jede Zelle eine **erwartete Häufigkeit** ausrechnen (Zeilensumme · Spaltensumme / n). Die χ²-Grösse summiert, wie stark die beobachteten von den erwarteten Häufigkeiten abweichen. Cramér's V normiert das auf den Bereich 0 bis 1:\n\nV = √( χ² / (n · (min(Zeilen, Spalten) − 1)) )\n\n- V = 0: kein Zusammenhang\n- V = 1: perfekter Zusammenhang\n- Faustregel: unter 0.1 kaum, 0.1 bis 0.3 schwach, 0.3 bis 0.5 mittel, über 0.5 stark\n\nCramér's V ist **nie negativ** und sagt nichts über die Richtung. Dafür schaust du die bedingten Häufigkeiten an.\n\nDer **Kontingenzkoeffizient** C = √( χ² / (χ² + n) ) misst dasselbe, erreicht aber je nach Tabellengrösse nie ganz 1. Darum ist Cramér's V meist praktischer.\n\nIn R: `CramerV(tab)` und `ContCoef(tab)`.",
+      "code": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\nCramerV(m)\nContCoef(m)\n\n# Haar- und Augenfarbe von 592 Studierenden\ntab <- margin.table(HairEyeColor, c(1, 2))\ntab\nCramerV(tab)"
+    },
+    {
+      "title": "6. Kovarianz und Korrelation nach Pearson",
+      "body": "Bei zwei **metrischen** Merkmalen schaut man zuerst das Streudiagramm an und beschreibt den Zusammenhang dann mit einer Zahl.\n\n**Kovarianz** `cov(x, y)`: positiv, wenn grosse x-Werte mit grossen y-Werten einhergehen, negativ im umgekehrten Fall. Ihr Wert hängt aber von den Einheiten ab (kg oder g?) und ist darum schwer zu interpretieren.\n\n**Korrelationskoeffizient nach Pearson** `cor(x, y)`: die Kovarianz geteilt durch beide Standardabweichungen:\n\nr = cov(x, y) / (sd(x) · sd(y))\n\n- r liegt immer zwischen −1 und +1\n- r = +1 bzw. −1: alle Punkte liegen exakt auf einer steigenden bzw. fallenden Geraden\n- r ≈ 0: kein **linearer** Zusammenhang (ein gekrümmter Zusammenhang ist trotzdem möglich!)\n- Faustregel für |r|: unter 0.3 schwach, 0.3 bis 0.7 mittel, über 0.7 stark\n\n`cor(d)` auf einen ganzen Data Frame mit Zahlen liefert die **Korrelationsmatrix** aller Paare.",
+      "code": "# Gewicht (1000 lbs) und Verbrauch (Meilen pro Gallone) von 32 Autos\nplot(mpg ~ wt, data = mtcars, pch = 16, col = \"steelblue\",\n     xlab = \"Gewicht\", ylab = \"Meilen pro Gallone\")\n\ncov(mtcars$wt, mtcars$mpg)\ncor(mtcars$wt, mtcars$mpg)\n\n# Korrelationsmatrix\nround(cor(mtcars[, c(\"mpg\", \"wt\", \"hp\", \"qsec\")]), 2)"
+    },
+    {
+      "title": "7. Rangkorrelation nach Spearman",
+      "body": "Spearman rechnet die Pearson-Korrelation nicht mit den Werten, sondern mit ihren **Rängen** (1 = kleinster Wert, 2 = zweitkleinster, …).\n\n`cor(x, y, method = \"spearman\")`\n\nVorteile:\n\n- **robust gegen Ausreisser**: ein extremer Wert ist einfach der grösste Rang, egal wie extrem\n- misst jeden **monotonen** Zusammenhang, nicht nur einen linearen\n- funktioniert auch für **ordinale** Merkmale (z.B. Schulnoten, Zufriedenheit 1–5)\n\nDarum nennt der Kurs Spearman «wichtig für die praktische Datenanalyse». Liegen Pearson und Spearman weit auseinander, lohnt sich ein Blick auf das Streudiagramm: Oft steckt ein Ausreisser oder eine Kurve dahinter.",
+      "code": "x <- c(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)\ny <- c(2, 4, 5, 4, 6, 7, 8, 9, 10, 60)   # ein Ausreisser\n\nplot(x, y, pch = 16)\n\ncor(x, y)                        # Pearson, vom Ausreisser verzerrt\ncor(x, y, method = \"spearman\")   # Spearman\n\n# Spearman ist Pearson auf den Rängen\ncor(rank(x), rank(y))"
+    },
+    {
+      "title": "8. Korrelation ist nicht Kausalität",
+      "body": "Eine starke Korrelation heisst **nicht**, dass das eine das andere verursacht. Berühmtes Beispiel aus dem Kurs: Länder mit hohem Schokoladenkonsum haben mehr Nobelpreisträger pro Kopf. Schokolade macht trotzdem nicht klug.\n\nMögliche Erklärungen für eine Korrelation:\n\n- **Drittvariable** (Confounder): Wohlstand erhöht sowohl den Schokoladenkonsum als auch die Forschungsausgaben.\n- **Umgekehrte Richtung**: Nicht A verursacht B, sondern B verursacht A.\n- **Zufall**: Bei vielen verglichenen Variablen findet man immer irgendwo eine hohe Korrelation.\n\nKausalität lässt sich am ehesten mit einem kontrollierten Experiment zeigen (zufällige Zuteilung zu den Gruppen)."
+    },
+    {
+      "title": "9. Grafiken für zwei Variablen",
+      "body": "Die wichtigsten Base-R-Grafiken:\n\n- **Streudiagramm** (metrisch × metrisch): `plot(y ~ x, data = d)`. Die Formel liest sich «y in Abhängigkeit von x». Ein **LOESS-Glätter** macht Trends sichtbar: `lines(loess.smooth(d$x, d$y))`.\n- **Boxplot nach Gruppen** (metrisch × nominal): `boxplot(y ~ gruppe, data = d)`\n- **Gruppierte Balken** (nominal × nominal): `barplot(tab, beside = TRUE, legend = TRUE)`\n- **Gestapelte Balken**: `barplot(tab)`, für 100%-Balken `barplot(proportions(tab, 2))`\n- **Mosaikplot**: `mosaicplot(tab)`. Die Flächen sind proportional zu den Häufigkeiten.\n\nGestaltungsregeln aus dem Kurs:\n\n- Balkendiagramme **beginnen bei 0**, sonst täuschen die Balkenlängen.\n- Für sehr wenige Zahlen braucht es keine Grafik, eine Tabelle oder ein Satz genügt.\n- Dotplots und Balken sind lesbarer, wenn sie **der Grösse nach sortiert** sind.\n- Kein «Chartjunk»: keine 3D-Effekte, keine überflüssigen Schatten oder Gitter.",
+      "code": "# Wolle (A, B) und Fadenspannung (L, M, H): Anzahl Fadenrisse\ntab <- matrix(c(401, 216, 221, 254, 259, 169), nrow = 2, byrow = TRUE,\n              dimnames = list(wool = c(\"A\", \"B\"), tension = c(\"L\", \"M\", \"H\")))\n\nbarplot(tab, beside = TRUE, col = c(\"firebrick\", \"steelblue\"),\n        legend = rownames(tab), main = \"Gruppiert\")\n\nbarplot(proportions(tab, 2), col = c(\"firebrick\", \"steelblue\"),\n        main = \"100%-Balken\")\n\nmosaicplot(t(tab), col = c(\"firebrick\", \"steelblue\"), main = \"Mosaikplot\")\n\nboxplot(mpg ~ cyl, data = mtcars, col = \"grey90\",\n        xlab = \"Zylinder\", ylab = \"Meilen pro Gallone\")\n\nplot(mpg ~ hp, data = mtcars, pch = 16, col = \"grey50\")\nlines(loess.smooth(mtcars$hp, mtcars$mpg), col = \"firebrick\", lwd = 2)"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "b2-code-matrix",
+      "type": "code",
+      "title": "Kreuztabelle eintippen",
+      "prompt": "In einer Studie wurden 781 Personen nach Rauchen und Herzinfarkt gefragt:\n\n| | Herzinfarkt ja | Herzinfarkt nein |\n|---|---|---|\n| **Raucher ja** | 172 | 173 |\n| **Raucher nein** | 90 | 346 |\n\nErzeuge diese Tabelle mit `matrix()` und speichere sie als `m`. Gib `m` am Schluss aus.",
+      "starter": "m <- matrix(c(), nrow = 2)\nm",
+      "solution": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\nm",
+      "hint": "matrix() füllt spaltenweise: zuerst die ganze Spalte «Herzinfarkt ja» (172, 90), dann «nein» (173, 346). Oder du setzt byrow = TRUE."
+    },
+    {
+      "id": "b2-code-table",
+      "type": "code",
+      "title": "Kreuztabelle aus Rohdaten",
+      "prompt": "Im Datensatz `mtcars` steht `am` für die Getriebeart (0 = Automat, 1 = manuell) und `gear` für die Anzahl Gänge. Erzeuge die Kreuztabelle mit `am` in den Zeilen und `gear` in den Spalten.",
+      "starter": "",
+      "solution": "table(mtcars$am, mtcars$gear)",
+      "hint": "table(zeilen, spalten), die Spalten holst du mit mtcars$am und mtcars$gear."
+    },
+    {
+      "id": "b2-code-addmargins",
+      "type": "code",
+      "title": "Randsummen",
+      "prompt": "Hänge an die Raucher-Tabelle `m` die Zeilen- und Spaltensummen an.",
+      "starter": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\n",
+      "solution": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\naddmargins(m)",
+      "hint": "Die Funktion heisst addmargins()."
+    },
+    {
+      "id": "b2-code-prop",
+      "type": "code",
+      "title": "Anteile am Total",
+      "prompt": "Berechne für die Raucher-Tabelle `m` die relativen Häufigkeiten bezogen auf alle 781 Personen.",
+      "starter": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\n",
+      "solution": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\nproportions(m)",
+      "hint": "proportions() ohne margin teilt jede Zelle durch das Total."
+    },
+    {
+      "id": "b2-code-rowprop",
+      "type": "code",
+      "title": "Herzinfarkt-Risiko pro Gruppe",
+      "prompt": "Berechne für `m` die **zeilenweise** bedingten Häufigkeiten, also den Anteil mit und ohne Herzinfarkt **unter den Rauchern** und **unter den Nichtrauchern**.",
+      "starter": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\n",
+      "solution": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\nproportions(m, margin = 1)",
+      "hint": "margin = 1 heisst: jede Zeile ergibt 100 %."
+    },
+    {
+      "id": "b2-code-colprop",
+      "type": "code",
+      "title": "Raucheranteil pro Gruppe",
+      "prompt": "Welcher Anteil der Herzinfarkt-Patienten raucht, welcher Anteil der Personen ohne Herzinfarkt? Berechne die **spaltenweise** bedingten Häufigkeiten von `m`.",
+      "starter": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\n",
+      "solution": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\nproportions(m, margin = 2)",
+      "hint": "margin = 2 heisst: jede Spalte ergibt 100 %."
+    },
+    {
+      "id": "b2-code-titanic",
+      "type": "code",
+      "title": "Überlebensrate auf der Titanic",
+      "prompt": "`tab` enthält die Passagiere der Titanic nach Klasse (Zeilen) und Überleben (Spalten). Berechne für jede Klasse den Anteil der Überlebenden und Toten. Welche Klasse hatte die besten Chancen?",
+      "starter": "tab <- margin.table(Titanic, c(1, 4))\ntab\n",
+      "solution": "tab <- margin.table(Titanic, c(1, 4))\nproportions(tab, margin = 1)",
+      "hint": "Gefragt ist der Anteil innerhalb jeder Klasse, also innerhalb jeder Zeile."
+    },
+    {
+      "id": "b2-code-rr",
+      "type": "code",
+      "title": "Relatives Risiko von Hand",
+      "prompt": "Berechne das relative Risiko für einen Herzinfarkt (Raucher gegenüber Nichtrauchern) **von Hand** aus den Zahlen der Tabelle: Raucher 172 von 345 mit Herzinfarkt, Nichtraucher 90 von 436.",
+      "starter": "",
+      "solution": "(172 / 345) / (90 / 436)",
+      "hint": "RR = Risiko der Raucher / Risiko der Nichtraucher, jedes Risiko ist «mit Herzinfarkt / alle in der Gruppe»."
+    },
+    {
+      "id": "b2-code-relrisk",
+      "type": "code",
+      "title": "Relatives Risiko mit RelRisk()",
+      "prompt": "Eine Impfstudie: Von 1200 Geimpften erkrankten 18, von 1150 Ungeimpften 69. Erstelle die Tabelle (Zeilen: geimpft ja/nein, Spalten: krank ja/nein) und berechne das relative Risiko mit `RelRisk()`.",
+      "starter": "tab <- matrix(c(), nrow = 2)\n",
+      "solution": "tab <- matrix(c(18, 69, 1182, 1081), nrow = 2,\n              dimnames = list(geimpft = c(\"ja\", \"nein\"), krank = c(\"ja\", \"nein\")))\nRelRisk(tab)",
+      "hint": "Die Spalte «krank nein» ist 1200 − 18 und 1150 − 69. Eingabe spaltenweise: c(18, 69, 1182, 1081)."
+    },
+    {
+      "id": "b2-code-or",
+      "type": "code",
+      "title": "Odds Ratio",
+      "prompt": "Berechne die Odds Ratio für die Raucher-Tabelle `m`, entweder von Hand mit (a · d) / (b · c) oder mit `OddsRatio()`.",
+      "starter": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\n",
+      "solution": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\nOddsRatio(m)",
+      "hint": "a = 172, b = 173, c = 90, d = 346."
+    },
+    {
+      "id": "b2-code-cramer",
+      "type": "code",
+      "title": "Cramér's V",
+      "prompt": "Berechne Cramér's V für die Raucher-Tabelle `m`.",
+      "starter": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\n",
+      "solution": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\nCramerV(m)",
+      "hint": "Die Funktion heisst CramerV()."
+    },
+    {
+      "id": "b2-code-cramer-hair",
+      "type": "code",
+      "title": "Cramér's V für Haar- und Augenfarbe",
+      "prompt": "`tab` ist eine 4×4-Tabelle mit Haar- und Augenfarbe von 592 Studierenden. Berechne Cramér's V.",
+      "starter": "tab <- margin.table(HairEyeColor, c(1, 2))\ntab\n",
+      "solution": "tab <- margin.table(HairEyeColor, c(1, 2))\nCramerV(tab)",
+      "hint": "Gleiche Funktion wie bei 2×2-Tabellen: CramerV(tab)."
+    },
+    {
+      "id": "b2-code-contcoef",
+      "type": "code",
+      "title": "Kontingenzkoeffizient",
+      "prompt": "Berechne den Kontingenzkoeffizienten für die Haar-/Augenfarben-Tabelle `tab`.",
+      "starter": "tab <- margin.table(HairEyeColor, c(1, 2))\n",
+      "solution": "tab <- margin.table(HairEyeColor, c(1, 2))\nContCoef(tab)",
+      "hint": "Die DescTools-Funktion heisst ContCoef()."
+    },
+    {
+      "id": "b2-code-cov",
+      "type": "code",
+      "title": "Kovarianz",
+      "prompt": "Berechne die Kovarianz zwischen Gewicht `wt` und Verbrauch `mpg` im Datensatz `mtcars`.",
+      "starter": "",
+      "solution": "cov(mtcars$wt, mtcars$mpg)",
+      "hint": "cov(x, y)."
+    },
+    {
+      "id": "b2-code-pearson",
+      "type": "code",
+      "title": "Korrelation nach Pearson",
+      "prompt": "Berechne die Korrelation nach Pearson zwischen PS (`hp`) und Verbrauch (`mpg`) in `mtcars`.",
+      "starter": "",
+      "solution": "cor(mtcars$hp, mtcars$mpg)",
+      "hint": "cor(x, y), Pearson ist der Standard."
+    },
+    {
+      "id": "b2-code-cor-manual",
+      "type": "code",
+      "title": "Korrelation von Hand",
+      "prompt": "Berechne die Pearson-Korrelation zwischen `x` und `y` **ohne** `cor()`, nur mit `cov()` und `sd()`.",
+      "starter": "x <- c(2, 4, 5, 7, 9)\ny <- c(3, 5, 4, 8, 9)\n",
+      "solution": "x <- c(2, 4, 5, 7, 9)\ny <- c(3, 5, 4, 8, 9)\ncov(x, y) / (sd(x) * sd(y))",
+      "hint": "r = cov(x, y) / (sd(x) · sd(y))."
+    },
+    {
+      "id": "b2-code-spearman",
+      "type": "code",
+      "title": "Korrelation nach Spearman",
+      "prompt": "Berechne die Rangkorrelation nach Spearman zwischen `hp` und `mpg` in `mtcars`.",
+      "starter": "",
+      "solution": "cor(mtcars$hp, mtcars$mpg, method = \"spearman\")",
+      "hint": "cor() mit dem Argument method = \"spearman\"."
+    },
+    {
+      "id": "b2-code-cormatrix",
+      "type": "code",
+      "title": "Korrelationsmatrix",
+      "prompt": "Berechne die Korrelationsmatrix der Spalten `mpg`, `wt` und `hp` von `mtcars`.",
+      "starter": "",
+      "solution": "cor(mtcars[, c(\"mpg\", \"wt\", \"hp\")])",
+      "hint": "cor() auf einen Data Frame mit mehreren Spalten. Die Spalten wählst du mit mtcars[, c(\"mpg\", \"wt\", \"hp\")]."
+    },
+    {
+      "id": "b2-out-rowprop",
+      "type": "output",
+      "code": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\nround(proportions(m, margin = 1), 4)",
+      "prompt": "Wie gross ist der Anteil der Personen mit Herzinfarkt **unter den Nichtrauchern**?",
+      "options": [
+        "0.1152",
+        "0.2064",
+        "0.3435",
+        "0.7936"
+      ],
+      "answer": 1,
+      "explanation": "Mit margin = 1 ergibt jede Zeile 1. In der Zeile «nein» (Nichtraucher) und Spalte «ja» (Herzinfarkt) steht 0.2064, also 20.6 %.",
+      "output": "       herzinfarkt\nraucher     ja   nein\n   ja   0.4986 0.5014\n   nein 0.2064 0.7936"
+    },
+    {
+      "id": "b2-out-colprop",
+      "type": "output",
+      "code": "m <- matrix(c(172, 90, 173, 346), nrow = 2,\n            dimnames = list(raucher     = c(\"ja\", \"nein\"),\n                            herzinfarkt = c(\"ja\", \"nein\")))\nround(proportions(m, margin = 2), 4)",
+      "prompt": "Welche Aussage stimmt?",
+      "options": [
+        "65.6 % aller Befragten sind rauchende Herzinfarkt-Patienten.",
+        "Raucher haben ein 65.6 % höheres Risiko.",
+        "65.6 % der Herzinfarkt-Patienten sind Raucher.",
+        "65.6 % der Raucher haben einen Herzinfarkt."
+      ],
+      "answer": 2,
+      "explanation": "Mit margin = 2 ergibt jede Spalte 1. 0.6565 ist der Anteil der Raucher unter den Personen **mit** Herzinfarkt, nicht umgekehrt.",
+      "output": "       herzinfarkt\nraucher     ja   nein\n   ja   0.6565 0.3333\n   nein 0.3435 0.6667"
+    },
+    {
+      "id": "b2-out-titanic",
+      "type": "output",
+      "code": "tab <- margin.table(Titanic, c(1, 4))\nround(proportions(tab, margin = 1), 3)",
+      "prompt": "Wie lässt sich der Zusammenhang zwischen Klasse und Überleben beschreiben?",
+      "options": [
+        "Je tiefer die Klasse, desto kleiner der Anteil Überlebender (1. Klasse 62.5 %, 3. Klasse 25.2 %).",
+        "Alle Klassen haben etwa gleiche Überlebensraten, die Merkmale sind unabhängig.",
+        "Die Crew hatte die besten Chancen.",
+        "Aus der Tabelle lässt sich nichts über Überlebenschancen sagen, weil die Klassen verschieden gross sind."
+      ],
+      "answer": 0,
+      "explanation": "Die bedingten Anteile unterscheiden sich stark: 62.5 % in der 1. Klasse, 41.4 % in der 2., 25.2 % in der 3. und 24.0 % bei der Crew. Die verschiedenen Gruppengrössen sind durch die bedingten Anteile bereits berücksichtigt.",
+      "output": "      Survived\nClass     No   Yes\n  1st  0.375 0.625\n  2nd  0.586 0.414\n  3rd  0.748 0.252\n  Crew 0.760 0.240"
+    },
+    {
+      "id": "b2-out-wool",
+      "type": "output",
+      "code": "tab <- matrix(c(401, 216, 221, 254, 259, 169), nrow = 2, byrow = TRUE,\n              dimnames = list(wool = c(\"A\", \"B\"), tension = c(\"L\", \"M\", \"H\")))\nround(prop.table(tab, 2), 3)",
+      "prompt": "Welcher Anteil der Fadenrisse bei mittlerer Spannung (M) entfällt auf Wolle A?",
+      "options": [
+        "0.545",
+        "0.612",
+        "0.216",
+        "0.455"
+      ],
+      "answer": 3,
+      "explanation": "prop.table(tab, 2) rechnet spaltenweise. In der Spalte M steht bei Wolle A 0.455.",
+      "output": "    tension\nwool     L     M     H\n   A 0.612 0.455 0.567\n   B 0.388 0.545 0.433"
+    },
+    {
+      "id": "b2-out-cormatrix",
+      "type": "output",
+      "code": "round(cor(mtcars[, c(\"mpg\", \"wt\", \"hp\", \"qsec\")]), 2)",
+      "prompt": "Welche Variable hängt am stärksten mit dem Verbrauch `mpg` zusammen?",
+      "options": [
+        "qsec (Beschleunigung), r = 0.42",
+        "mpg selbst, r = 1",
+        "wt (Gewicht), r = −0.87",
+        "hp (PS), r = −0.78"
+      ],
+      "answer": 2,
+      "explanation": "Die Stärke zeigt der Betrag |r|. −0.87 ist am weitesten von 0 entfernt. Das Minus heisst: schwerere Autos fahren weniger Meilen pro Gallone. Die 1 auf der Diagonalen ist die Korrelation einer Variable mit sich selbst und immer 1.",
+      "output": "       mpg    wt    hp  qsec\nmpg   1.00 -0.87 -0.78  0.42\nwt   -0.87  1.00  0.66 -0.17\nhp   -0.78  0.66  1.00 -0.71\nqsec  0.42 -0.17 -0.71  1.00"
+    },
+    {
+      "id": "b2-out-ausreisser",
+      "type": "output",
+      "code": "x <- c(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)\ny <- c(2, 4, 5, 4, 6, 7, 8, 9, 10, 60)\ncor(x, y)\ncor(x, y, method = \"spearman\")",
+      "prompt": "Warum ist die Spearman-Korrelation hier höher als die Pearson-Korrelation?",
+      "options": [
+        "Die Daten sind ordinal, darum ist Pearson falsch gerechnet.",
+        "Der Ausreisser 60 verzerrt Pearson, Spearman verwendet nur die Ränge und ist robust.",
+        "Spearman ist immer höher als Pearson.",
+        "Pearson ist für 10 Beobachtungen nicht definiert."
+      ],
+      "answer": 1,
+      "explanation": "Der Wert 60 liegt weit von der Geraden der übrigen Punkte entfernt und drückt Pearson nach unten. Für Spearman ist 60 einfach Rang 10, der Zusammenhang ist fast perfekt monoton.",
+      "output": "[1] 0.6361855\n[1] 0.9787279"
+    },
+    {
+      "id": "b2-out-relrisk",
+      "type": "output",
+      "code": "tab <- matrix(c(18, 69, 1182, 1081), nrow = 2,\n              dimnames = list(geimpft = c(\"ja\", \"nein\"), krank = c(\"ja\", \"nein\")))\nRelRisk(tab)",
+      "prompt": "Wie interpretierst du das Resultat?",
+      "options": [
+        "Geimpfte erkranken 0.25 % häufiger.",
+        "25 % der Geimpften erkranken.",
+        "Die Impfung erhöht das Risiko um den Faktor 4.",
+        "Geimpfte haben ein rund 4-mal kleineres Risiko zu erkranken als Ungeimpfte."
+      ],
+      "answer": 3,
+      "explanation": "RR = (18 / 1200) / (69 / 1150) = 0.015 / 0.06 = 0.25. Ein RR unter 1 heisst, dass die Exposition (hier die Impfung) das Risiko senkt, auf einen Viertel.",
+      "output": "[1] 0.25"
+    },
+    {
+      "id": "b2-num-n",
+      "type": "numeric",
+      "prompt": "Wie viele Personen umfasst die Raucher-Studie insgesamt (172, 173, 90, 346)?",
+      "answer": 781,
+      "tolerance": 0,
+      "explanation": "172 + 173 + 90 + 346 = 781. In R: sum(m) oder die Ecke rechts unten von addmargins(m)."
+    },
+    {
+      "id": "b2-num-rr",
+      "type": "numeric",
+      "prompt": "In einer Firma erlitten von 200 Mitarbeitenden im Grossraumbüro 30 eine Grippe, von 100 Mitarbeitenden mit Einzelbüro 5. Wie gross ist das relative Risiko (Grossraum gegenüber Einzelbüro)?",
+      "answer": 3,
+      "tolerance": 0.01,
+      "explanation": "Risiko Grossraum = 30 / 200 = 0.15, Risiko Einzelbüro = 5 / 100 = 0.05. RR = 0.15 / 0.05 = 3."
+    },
+    {
+      "id": "b2-mc-skala",
+      "type": "mc",
+      "prompt": "Du möchtest den Zusammenhang zwischen **Wohnkanton** und **bevorzugter Partei** beschreiben. Welche Kennzahl passt?",
+      "options": [
+        "Cramér's V",
+        "Korrelation nach Pearson",
+        "Kovarianz",
+        "Mittelwert pro Kanton"
+      ],
+      "answer": 0,
+      "explanation": "Beide Merkmale sind nominal. Für nominale Merkmale nimmt man eine Kreuztabelle mit bedingten Häufigkeiten und Cramér's V. Pearson und Kovarianz brauchen metrische Merkmale."
+    },
+    {
+      "id": "b2-mc-plotwahl",
+      "type": "mc",
+      "prompt": "Du willst die **Löhne** von Frauen und Männern vergleichen. Welche Grafik passt am besten?",
+      "options": [
+        "Kuchendiagramm der Löhne",
+        "Boxplot nach Gruppen: boxplot(lohn ~ geschlecht, data = d)",
+        "Streudiagramm: plot(lohn ~ geschlecht)",
+        "Mosaikplot"
+      ],
+      "answer": 1,
+      "explanation": "Lohn ist metrisch, Geschlecht nominal. Dafür eignet sich ein Boxplot pro Gruppe: Er zeigt Median, Streuung und Ausreisser beider Gruppen nebeneinander."
+    },
+    {
+      "id": "b2-mc-margin",
+      "type": "mc",
+      "prompt": "In `tab` stehen in den Zeilen die Werbekanäle (Mail, Social, Print) und in den Spalten «gekauft ja/nein». Welcher Aufruf zeigt die **Kaufquote pro Kanal**?",
+      "options": [
+        "proportions(tab)",
+        "addmargins(tab)",
+        "proportions(tab, margin = 1)",
+        "proportions(tab, margin = 2)"
+      ],
+      "answer": 2,
+      "explanation": "Die Kaufquote ist der Anteil «gekauft» innerhalb jedes Kanals, also innerhalb jeder Zeile. Das ist margin = 1."
+    },
+    {
+      "id": "b2-mc-unabh",
+      "type": "mc",
+      "prompt": "Wann sind zwei nominale Merkmale **unabhängig**?",
+      "options": [
+        "Wenn die bedingten Verteilungen in allen Gruppen gleich sind.",
+        "Wenn alle Zellen der Kreuztabelle gleich gross sind.",
+        "Wenn die Randsummen gleich sind.",
+        "Wenn Cramér's V negativ ist."
+      ],
+      "answer": 0,
+      "explanation": "Unabhängig heisst: Das eine Merkmal verändert die Verteilung des anderen nicht. Zum Beispiel: Raucher und Nichtraucher hätten gleich oft einen Herzinfarkt. Die Zellen selbst können trotzdem verschieden gross sein."
+    },
+    {
+      "id": "b2-mc-rr",
+      "type": "mc",
+      "prompt": "Das relative Risiko für Lungenkrebs bei Rauchern gegenüber Nichtrauchern beträgt 2.4. Was heisst das?",
+      "options": [
+        "2.4 % der Raucher erkranken an Lungenkrebs.",
+        "Raucher erkranken 2.4 Jahre früher.",
+        "Das Risiko ist bei Rauchern um 2.4 Prozentpunkte höher.",
+        "Das Risiko ist bei Rauchern 2.4-mal so hoch wie bei Nichtrauchern."
+      ],
+      "answer": 3,
+      "explanation": "Das relative Risiko ist ein Verhältnis zweier Risiken, kein Anteil und keine Differenz."
+    },
+    {
+      "id": "b2-mc-rr1",
+      "type": "mc",
+      "prompt": "Eine Studie findet ein relatives Risiko von 1.0. Was bedeutet das?",
+      "options": [
+        "Das Risiko ist doppelt so hoch.",
+        "Die Studie ist fehlerhaft.",
+        "Exponierte und Nichtexponierte haben das gleiche Risiko, es gibt keinen Zusammenhang.",
+        "Alle Exponierten erkranken."
+      ],
+      "answer": 2,
+      "explanation": "RR = 1 heisst, beide Risiken sind gleich gross. Das ist der Fall der Unabhängigkeit."
+    },
+    {
+      "id": "b2-mc-cramer",
+      "type": "mc",
+      "prompt": "Für eine Kreuztabelle «Geschlecht × Lieblingsfarbe» ergibt sich Cramér's V = 0.04. Wie interpretierst du das?",
+      "options": [
+        "Frauen mögen Farben 4 % häufiger.",
+        "Es gibt praktisch keinen Zusammenhang.",
+        "Es gibt einen starken negativen Zusammenhang.",
+        "4 % der Personen haben eine Lieblingsfarbe."
+      ],
+      "answer": 1,
+      "explanation": "Cramér's V liegt zwischen 0 und 1. Ein Wert nahe bei 0 bedeutet, dass die bedingten Verteilungen fast gleich sind."
+    },
+    {
+      "id": "b2-mc-cramer-richtung",
+      "type": "mc",
+      "prompt": "Welche Aussage über Cramér's V stimmt?",
+      "options": [
+        "Es liegt zwischen −1 und +1 wie die Korrelation.",
+        "Es funktioniert nur bei 2×2-Tabellen.",
+        "Es setzt metrische Merkmale voraus.",
+        "Es ist nie negativ und sagt nichts über die Richtung des Zusammenhangs."
+      ],
+      "answer": 3,
+      "explanation": "Cramér's V beruht auf χ², einer Summe von Quadraten. Darum ist es immer ≥ 0. Die Richtung (wer häufiger was) liest du aus den bedingten Häufigkeiten. Es funktioniert für Tabellen jeder Grösse."
+    },
+    {
+      "id": "b2-mc-r0",
+      "type": "mc",
+      "prompt": "Die Pearson-Korrelation zweier Variablen ist r = 0.02. Was kannst du sicher sagen?",
+      "options": [
+        "Es gibt keinen linearen Zusammenhang. Ein nichtlinearer (z.B. U-förmiger) ist trotzdem möglich.",
+        "Die Variablen haben überhaupt nichts miteinander zu tun.",
+        "Die Variablen sind unabhängig.",
+        "Die Steigung der Geraden ist 0.02."
+      ],
+      "answer": 0,
+      "explanation": "Pearson misst nur lineare Zusammenhänge. Bei einem U-förmigen Muster kann r nahe 0 sein, obwohl die Variablen eng zusammenhängen. Darum immer zuerst das Streudiagramm anschauen. r ist auch nicht die Steigung."
+    },
+    {
+      "id": "b2-mc-r-staerke",
+      "type": "mc",
+      "prompt": "Welche Korrelation zeigt den **stärksten** Zusammenhang?",
+      "options": [
+        "r = −0.30",
+        "r = −0.85",
+        "r = 0.60",
+        "r = 0.05"
+      ],
+      "answer": 1,
+      "explanation": "Die Stärke zeigt der Betrag |r|. |−0.85| = 0.85 ist am grössten. Das Vorzeichen gibt nur die Richtung an."
+    },
+    {
+      "id": "b2-mc-spearman",
+      "type": "mc",
+      "prompt": "Wann ist die Rangkorrelation nach Spearman der Pearson-Korrelation vorzuziehen?",
+      "options": [
+        "Nur bei nominalen Merkmalen.",
+        "Wenn man die Kovarianz braucht.",
+        "Bei Ausreissern, bei ordinalen Merkmalen oder bei einem monotonen, aber gekrümmten Zusammenhang.",
+        "Immer wenn n grösser als 30 ist."
+      ],
+      "answer": 2,
+      "explanation": "Spearman arbeitet mit Rängen. Dadurch ist er robust gegen Ausreisser, funktioniert für ordinale Daten und erfasst jeden monotonen Zusammenhang. Für nominale Merkmale taugt er nicht, dort braucht es Cramér's V."
+    },
+    {
+      "id": "b2-mc-kovarianz",
+      "type": "mc",
+      "prompt": "Warum interpretiert man meistens die Korrelation und nicht die Kovarianz?",
+      "options": [
+        "Die Kovarianz hängt von den Einheiten ab, die Korrelation ist normiert auf −1 bis +1.",
+        "Die Kovarianz kann nur positiv sein.",
+        "Die Kovarianz misst nur nichtlineare Zusammenhänge.",
+        "Die Kovarianz lässt sich in R nicht berechnen."
+      ],
+      "answer": 0,
+      "explanation": "Misst man das Gewicht in Gramm statt in Kilogramm, wird die Kovarianz 1000-mal grösser, der Zusammenhang ist aber derselbe. Die Korrelation teilt durch die Standardabweichungen und ist darum einheitenfrei."
+    },
+    {
+      "id": "b2-mc-kausal",
+      "type": "mc",
+      "prompt": "Zwischen dem Schokoladenkonsum eines Landes und der Anzahl Nobelpreise pro Kopf gibt es eine starke positive Korrelation. Was folgt daraus?",
+      "options": [
+        "Schokolade macht klüger.",
+        "Nobelpreisträger essen mehr Schokolade.",
+        "Die Korrelation muss ein Rechenfehler sein.",
+        "Nichts über Ursache und Wirkung. Vermutlich steckt eine Drittvariable wie der Wohlstand dahinter."
+      ],
+      "answer": 3,
+      "explanation": "Korrelation ist nicht Kausalität. Reiche Länder können sich mehr Schokolade und mehr Forschung leisten. Um eine Ursache nachzuweisen, bräuchte es ein Experiment."
+    },
+    {
+      "id": "b2-mc-null",
+      "type": "mc",
+      "prompt": "Bei welcher Grafik sollte die Achse **unbedingt bei 0** beginnen?",
+      "options": [
+        "Beim Liniendiagramm",
+        "Beim Boxplot",
+        "Beim Balkendiagramm",
+        "Beim Streudiagramm"
+      ],
+      "answer": 2,
+      "explanation": "Beim Balkendiagramm vergleicht das Auge die Balkenlängen. Beginnt die Achse nicht bei 0, wirken kleine Unterschiede riesig. Bei Streu- und Liniendiagrammen ist das laut Kurs umstritten und hängt von der Situation ab."
+    },
+    {
+      "id": "b2-mc-byrow",
+      "type": "mc",
+      "prompt": "Was ergibt `matrix(c(1, 2, 3, 4), nrow = 2)`?",
+      "options": [
+        "Einen Fehler, weil ncol fehlt",
+        "Erste Spalte 1, 2 und zweite Spalte 3, 4",
+        "Erste Zeile 1, 2 und zweite Zeile 3, 4",
+        "Eine Zeile mit 1, 2, 3, 4"
+      ],
+      "answer": 1,
+      "explanation": "matrix() füllt standardmässig spaltenweise. Mit byrow = TRUE wird zeilenweise gefüllt. ncol ergibt sich aus der Anzahl Werte."
+    }
+  ]
+}
