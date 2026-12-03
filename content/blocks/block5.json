@@ -1,0 +1,524 @@
+{
+  "id": 5,
+  "title": "Stichproben und Konfidenzintervalle",
+  "intro": "Wir messen fast nie die ganze Grundgesamtheit, sondern nur eine Stichprobe. In diesem Block lernst du, wie man aus einer Stichprobe einen Wert schätzt und wie genau diese Schätzung ist: mit **Konfidenzintervallen** für Mittelwerte und Anteile. Eine Simulation zeigt, was «95 %» wirklich bedeutet, und du berechnest, wie gross eine Stichprobe sein muss.",
+  "goals": [
+    "Grundgesamtheit und Stichprobe unterscheiden und typische Verzerrungen (Selection, Non-Response, Survivorship Bias) erkennen",
+    "Punktschätzer für Mittelwert und Anteil berechnen und den Standardfehler erklären",
+    "Das Prinzip des Konfidenzintervalls mit einer Simulation erklären und ein KI korrekt interpretieren",
+    "KI für Mittelwerte von Hand, mit MeanCI() und mit t.test() berechnen",
+    "KI für Anteile nach Wald und Wilson mit BinomCI() berechnen",
+    "Die benötigte Stichprobengrösse für eine gewünschte Genauigkeit bestimmen",
+    "Ein Bootstrap-KI mit sample() und quantile() berechnen"
+  ],
+  "theory": [
+    {
+      "title": "1. Stichprobe und Grundgesamtheit",
+      "body": "Meist interessiert uns ein Kennwert der **Grundgesamtheit** (GG), z.B. die mittlere Körpergrösse aller Studierenden oder der Anteil zufriedener Kundinnen. Alle Elemente zu messen ist zu teuer, dauert zu lange oder ist unmöglich (zerstörende Prüfung, z.B. Lebensdauer von Batterien). Darum ziehen wir eine **Stichprobe** (SP) und schliessen von ihr auf die GG.\n\nStrategien:\n\n- **Einfache Zufallsstichprobe**: Jedes Element hat dieselbe Chance, gezogen zu werden. Nur dafür gelten die Formeln in diesem Block.\n- **Systematische Stichprobe**: z.B. jedes 50. produzierte Stück.\n- **Geschichtete Stichprobe**: Die GG zerfällt in Schichten mit eigenem Verhalten (z.B. Regionen). Aus jeder Schicht wird zufällig gezogen.\n\nTypische Verzerrungen (Bias):\n\n- **Selection Bias**: Die Auswahl erreicht nur einen Teil der GG. Literary Digest 1936 befragte 2.4 Mio. Personen aus Telefonbüchern und Autoregistern, also vor allem Wohlhabende, und lag mit der Wahlprognose weit daneben.\n- **Non-Response Bias**: Wer antwortet, unterscheidet sich von denen, die nicht antworten (z.B. nur Leute, die von sich aus auf «Feedback geben» klicken).\n- **Survivorship Bias**: Man sieht nur, was «überlebt» hat (Einschusslöcher an zurückgekehrten Flugzeugen, nur erfolgreiche Start-ups).\n\nWichtig: **Eine grosse Stichprobe heilt keine Verzerrung.** n macht eine Schätzung *genauer*, nur Zufallsauswahl macht sie *repräsentativ*.\n\nIn R zieht `sample(x, size, replace)` eine Stichprobe, mit `replace = TRUE` mit Zurücklegen.",
+      "code": "# 50-mal würfeln = 50-mal aus 1:6 ziehen, mit Zurücklegen\nset.seed(1)\nwuerfe <- sample(1:6, size = 50, replace = TRUE)\ntable(wuerfe)\n\n# 5 von 30 Personen ohne Zurücklegen auslosen\nsample(1:30, size = 5)"
+    },
+    {
+      "title": "2. Punktschätzer",
+      "body": "Ein **Punktschätzer** ist eine einzelne Zahl aus der Stichprobe, die den unbekannten Parameter der GG schätzt:\n\n| Parameter der GG | Schätzer aus der SP | R |\n|---|---|---|\n| Mittelwert μ | x̄ | `mean(x)` |\n| Standardabweichung σ | s | `sd(x)` |\n| Anteil p | h = k / n | `k / n` oder `mean(x == \"ja\")` |\n\nBeispiel aus den Folien: 12 Beschäftigte geben die Entfernung zum Arbeitsplatz in km an: 4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6. Die beste Schätzung für die mittlere Entfernung *aller* Beschäftigten ist x̄ = 7.5 km.\n\nAber: Eine andere Stichprobe hätte einen anderen Mittelwert ergeben. Stichprobenmittelwerte **streuen**. Ihre Standardabweichung heisst **Standardfehler** und beträgt σ / √n, geschätzt mit s / √n. Mit grösserem n streuen die Mittelwerte weniger. Darum braucht es neben dem Punktschätzer eine Angabe zur Genauigkeit: das Konfidenzintervall.",
+      "code": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nmean(x)             # Punktschätzer für μ\nsd(x) / sqrt(12)    # Standardfehler\n\n# Wie stark streuen Mittelwerte? 1000 Stichproben aus N(100, 15)\nset.seed(42)\nm30  <- replicate(1000, mean(rnorm(30, 100, 15)))\nm300 <- replicate(1000, mean(rnorm(300, 100, 15)))\npar(mfrow = c(1, 2))\nhist(m30,  xlim = c(90, 110), col = \"steelblue\", main = \"n = 30\")\nhist(m300, xlim = c(90, 110), col = \"steelblue\", main = \"n = 300\")\npar(mfrow = c(1, 1))"
+    },
+    {
+      "title": "3. Das Prinzip des Konfidenzintervalls (Simulation)",
+      "body": "Ein **95%-Konfidenzintervall (KI)** ist ein Bereich um den Punktschätzer, der aus der Stichprobe berechnet wird. Das Verfahren ist so gebaut, dass es bei vielen Stichproben in **95 % der Fälle den wahren Wert μ einschliesst**.\n\nDie Simulation unten zieht 100 Stichproben aus einer GG mit bekanntem μ = 100 und berechnet für jede ein KI. Rot sind die Intervalle, die μ verfehlen. Es sind etwa 5 von 100.\n\nRichtig interpretieren:\n\n- Richtig: «Mit dem Verfahren erwischen 95 % aller so berechneten Intervalle den wahren Mittelwert.» Kurz: «Wir sind zu 95 % sicher, dass μ zwischen 3.9 und 11.1 km liegt.»\n- Falsch: «95 % der Beobachtungen liegen im Intervall.» Das KI betrifft den Mittelwert, nicht die einzelnen Werte.\n- Heikel: Für ein konkretes, bereits berechnetes Intervall ist μ entweder drin oder nicht. Die 95 % beziehen sich auf das Verfahren.\n\nDie **Konfidenzzahl** 1 − α (meist 95 %) wählt man selbst. α ist der Anteil der Intervalle, die danebenliegen.",
+      "code": "set.seed(5)\nmu <- 100; sigma <- 15; n <- 30\n\n# 100 Stichproben, je ein 95%-KI\nki <- t(replicate(100, MeanCI(rnorm(n, mu, sigma))))\ntrifft <- ki[, \"lwr.ci\"] <= mu & mu <= ki[, \"upr.ci\"]\nsum(trifft)   # Wie viele enthalten mu?\n\nplot(NULL, xlim = range(ki[, 2:3]), ylim = c(1, 100),\n     xlab = \"Konfidenzintervall\", ylab = \"Stichprobe\")\nsegments(ki[, \"lwr.ci\"], 1:100, ki[, \"upr.ci\"], 1:100,\n         col = ifelse(trifft, \"grey50\", \"red\"), lwd = 2)\nabline(v = mu, col = \"steelblue\", lwd = 2)"
+    },
+    {
+      "title": "4. KI für den Mittelwert",
+      "body": "Ist die Varianz der GG unbekannt (der Normalfall), gilt:\n\nx̄ ± t(1 − α/2; n − 1) · s / √n\n\n- x̄: Mittelwert der Stichprobe, s: Standardabweichung der Stichprobe, n: Stichprobengrösse\n- t(1 − α/2; n − 1): Quantil der t-Verteilung mit n − 1 Freiheitsgraden, für 95 % also `qt(0.975, df = n - 1)`\n\nDer Teil t · s / √n heisst **Fehlermarge** (halbe Breite des KI).\n\nDrei Wege in R, die alle dasselbe liefern:\n\n- von Hand: `mean(x) + c(-1, 1) * qt(0.975, n - 1) * sd(x) / sqrt(n)`\n- `MeanCI(x, conf.level = 0.95)` aus DescTools\n- `t.test(x)$conf.int`\n\nSind nur Kennzahlen gegeben (keine Rohdaten), rechnet man von Hand. Beispiel Kerzen aus den Folien: n = 50, x̄ = 24 h, s = 5 h ergibt [22.58, 25.42] h.\n\nVoraussetzung: Zufallsstichprobe, und die Daten sind ungefähr normalverteilt oder n ist gross genug (Faustregel n ≥ 30).",
+      "code": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nn <- length(x)\n\n# von Hand\nmean(x) + c(-1, 1) * qt(0.975, df = n - 1) * sd(x) / sqrt(n)\n\n# mit DescTools\nMeanCI(x)\n\n# aus dem t-Test\nt.test(x)$conf.int\n\n# Nur Kennzahlen gegeben: Kerzen\n24 + c(-1, 1) * qt(0.975, df = 50 - 1) * 5 / sqrt(50)"
+    },
+    {
+      "title": "5. Was beeinflusst die Breite?",
+      "body": "Die Fehlermarge t · s / √n zeigt direkt, was ein KI breiter oder schmaler macht:\n\n| Wenn … | dann wird das KI … |\n|---|---|\n| n grösser wird | schmaler (mit √n: 4-mal so viele Daten halbieren die Breite) |\n| die Streuung s grösser ist | breiter |\n| die Konfidenzzahl steigt (99 % statt 95 %) | breiter |\n\nMehr Sicherheit kostet also Genauigkeit. Ein 100%-KI wäre unendlich breit und nutzlos.",
+      "code": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nMeanCI(x, conf.level = 0.90)\nMeanCI(x, conf.level = 0.95)\nMeanCI(x, conf.level = 0.99)"
+    },
+    {
+      "title": "6. KI für Anteile",
+      "body": "Für einen Anteil p der GG mit beobachtetem Anteil h = k / n gibt es zwei Formeln:\n\n**Wald** (klassisch, in Lehrbüchern):\n\nh ± z(1 − α/2) · √(h · (1 − h) / n), mit z = `qnorm(0.975)` = 1.96 bei 95 %\n\n**Wilson** (empfohlen): etwas kompliziertere Formel, die auch bei kleinem n oder h nahe 0 bzw. 1 gut funktioniert. Das Wald-Intervall ist dort zu schmal und kann sogar unter 0 rutschen.\n\nIn R:\n\n- `BinomCI(x = 23, n = 167, method = \"wald\")`\n- `BinomCI(x = 23, n = 167)` verwendet Wilson (Standard)\n- `binom.test(23, 167)$conf.int` liefert das exakte KI nach Clopper-Pearson\n\nBeispiel Radarkontrolle aus den Folien: 23 von 167 Fahrern sind zu schnell. h = 13.8 %, Wald-KI [8.5 %, 19.0 %], Wilson-KI [9.4 %, 19.8 %].\n\nZum Merken: Beim Anteil steht **z** (Normalverteilung) statt t, weil die Streuung aus h selbst folgt.",
+      "code": "# Radarkontrolle: 23 von 167 zu schnell\n23 / 167\n\n# Wald von Hand\nh <- 23 / 167; n <- 167\nh + c(-1, 1) * qnorm(0.975) * sqrt(h * (1 - h) / n)\n\nBinomCI(23, 167, method = \"wald\")\nBinomCI(23, 167)                 # Wilson"
+    },
+    {
+      "title": "7. Benötigte Stichprobengrösse",
+      "body": "Umgekehrte Frage: Wie gross muss n sein, damit das KI höchstens eine Fehlermarge **e** (halbe Breite) hat? Die Formel der Fehlermarge wird nach n aufgelöst. Danach immer **aufrunden**.\n\n**Mittelwert** (σ bekannt oder geschätzt):\n\nn = (z · σ / e)²\n\n**Anteil**:\n\nn = (z / e)² · h · (1 − h)\n\nKennt man h noch nicht, nimmt man den ungünstigsten Fall h = 0.5. Dann ist h · (1 − h) = 0.25 maximal und n = (z / (2e))².\n\nBeispiel Umfrage: ±3 Prozentpunkte bei 95 % braucht n = (1.96 / 0.06)² = 1068 Personen. Das ist die bekannte Grösse vieler Meinungsumfragen.\n\nIn DescTools gibt `BinomCIn(p = 0.5, width = 0.06)` dasselbe. Achtung: `width` ist dort die **ganze** Breite des KI, also 2 · e.",
+      "code": "z <- qnorm(0.975)\n\n# Mittelwert: sigma = 15, Fehlermarge e = 2\nceiling((z * 15 / 2)^2)\n\n# Anteil, ungünstigster Fall, e = 0.03\nceiling((z / (2 * 0.03))^2)\nBinomCIn(p = 0.5, width = 0.06)"
+    },
+    {
+      "title": "8. Bootstrap-KI",
+      "body": "Die Formeln oben setzen eine bekannte Verteilung voraus. Der **Bootstrap** kommt ohne aus und funktioniert für jede Kennzahl, z.B. auch für den Median:\n\n- Aus der Stichprobe viele neue Stichproben gleicher Grösse **mit Zurücklegen** ziehen\n- Für jede die Kennzahl berechnen\n- Das 2.5%- und das 97.5%-Quantil dieser Werte bilden das 95%-KI\n\nDas Resultat ist zufällig und schwankt leicht. Mit `set.seed()` wird es reproduzierbar.",
+      "code": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nset.seed(42)\nboot <- replicate(1000, mean(sample(x, replace = TRUE)))\nquantile(boot, c(0.025, 0.975))\n\nMeanCI(x)   # Vergleich mit der Formel\n\nhist(boot, col = \"steelblue\", main = \"Bootstrap-Mittelwerte\")\nabline(v = quantile(boot, c(0.025, 0.975)), col = \"red\", lwd = 2)"
+    },
+    {
+      "title": "9. KI und Test",
+      "body": "KI und zweiseitiger Test hängen direkt zusammen: Ein zweiseitiger Test mit Niveau α verwirft H₀: μ = μ₀ genau dann, wenn μ₀ **nicht** im (1 − α)-KI liegt.\n\nBeispiel Kerzen: Das 95%-KI ist [22.58, 25.42] h. Der Hersteller verspricht 25 h. 25 liegt im Intervall, also kann H₀: μ = 25 auf dem 5%-Niveau nicht verworfen werden. 26 h hingegen liegen ausserhalb, diese Behauptung würde verworfen.\n\nDarum gibt `t.test()` immer auch ein KI aus. Das KI ist oft informativer als der p-Wert, weil es zeigt, wie gross der Effekt plausiblerweise ist."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "b5-code-punkt",
+      "type": "code",
+      "title": "Punktschätzer Mittelwert",
+      "prompt": "Entfernung zum Arbeitsplatz von 12 Beschäftigten (km). Berechne den Punktschätzer für die mittlere Entfernung aller Beschäftigten.",
+      "starter": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\n",
+      "solution": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nmean(x)",
+      "hint": "Der Punktschätzer für μ ist der Stichprobenmittelwert."
+    },
+    {
+      "id": "b5-code-se",
+      "type": "code",
+      "title": "Standardfehler",
+      "prompt": "Berechne für dieselben Daten den Standardfehler des Mittelwerts, s / √n.",
+      "starter": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\n",
+      "solution": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nsd(x) / sqrt(length(x))",
+      "hint": "sd(x) geteilt durch die Wurzel von n. n bekommst du mit length(x)."
+    },
+    {
+      "id": "b5-code-qt",
+      "type": "code",
+      "title": "t-Quantil",
+      "prompt": "Welcher t-Wert gehört zu einem 95%-KI bei n = 12? Berechne das Quantil t(0.975; n − 1).",
+      "starter": "",
+      "solution": "qt(0.975, df = 11)",
+      "hint": "qt(Wahrscheinlichkeit, df = n - 1)"
+    },
+    {
+      "id": "b5-code-ki-hand",
+      "type": "code",
+      "title": "KI für μ von Hand",
+      "prompt": "Berechne das 95%-KI für die mittlere Entfernung von Hand mit mean(), sd(), qt() und sqrt(). Das Ergebnis soll ein Vektor mit unterer und oberer Grenze sein.",
+      "starter": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nn <- length(x)\n",
+      "solution": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nn <- length(x)\nmean(x) + c(-1, 1) * qt(0.975, df = n - 1) * sd(x) / sqrt(n)",
+      "hint": "x̄ + c(-1, 1) * t * s / √n. Mit c(-1, 1) bekommst du beide Grenzen auf einmal."
+    },
+    {
+      "id": "b5-code-meanci",
+      "type": "code",
+      "title": "KI mit MeanCI()",
+      "prompt": "Berechne dasselbe 95%-KI mit MeanCI().",
+      "starter": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\n",
+      "solution": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nMeanCI(x)",
+      "hint": "MeanCI(x) liefert Mittelwert, untere und obere Grenze."
+    },
+    {
+      "id": "b5-code-meanci99",
+      "type": "code",
+      "title": "99%-KI",
+      "prompt": "Berechne ein 99%-KI für die mittlere Entfernung mit MeanCI().",
+      "starter": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\n",
+      "solution": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nMeanCI(x, conf.level = 0.99)",
+      "hint": "Das Argument heisst conf.level."
+    },
+    {
+      "id": "b5-code-ttest-ci",
+      "type": "code",
+      "title": "KI aus dem t-Test",
+      "prompt": "Hole das 95%-KI für die mittlere Entfernung aus dem Resultat von t.test().",
+      "starter": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\n",
+      "solution": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nt.test(x)$conf.int",
+      "hint": "Das KI steckt im Element conf.int, also t.test(x)$conf.int."
+    },
+    {
+      "id": "b5-code-kerzen",
+      "type": "code",
+      "title": "KI aus Kennzahlen: Kerzen",
+      "prompt": "Eine Kerzenfabrik misst n = 50 Kerzen: mittlere Brenndauer 24 h, s = 5 h. Berechne das 95%-KI für die mittlere Brenndauer aller Kerzen.",
+      "starter": "",
+      "solution": "24 + c(-1, 1) * qt(0.975, df = 50 - 1) * 5 / sqrt(50)",
+      "hint": "Ohne Rohdaten geht es nur von Hand: x̄ ± t · s / √n mit df = n − 1."
+    },
+    {
+      "id": "b5-code-kaffee",
+      "type": "code",
+      "title": "KI aus Kennzahlen: Kaffeemaschine",
+      "prompt": "Eine Kaffeemaschine soll 200 ml abfüllen. In 25 Bechern misst man im Mittel 196.4 ml mit s = 6.2 ml. Berechne das 90%-KI für die mittlere Füllmenge.",
+      "starter": "",
+      "solution": "196.4 + c(-1, 1) * qt(0.95, df = 25 - 1) * 6.2 / sqrt(25)",
+      "hint": "Bei 90 % bleiben 5 % auf jeder Seite, also qt(0.95, df = 24)."
+    },
+    {
+      "id": "b5-code-wald",
+      "type": "code",
+      "title": "KI für einen Anteil (Wald)",
+      "prompt": "Radarkontrolle: Von 167 Fahrern fuhren 23 zu schnell. Berechne das 95%-KI nach Wald mit BinomCI().",
+      "starter": "",
+      "solution": "BinomCI(x = 23, n = 167, method = \"wald\")",
+      "hint": "BinomCI(x = ..., n = ..., method = \"wald\")"
+    },
+    {
+      "id": "b5-code-wilson",
+      "type": "code",
+      "title": "KI für einen Anteil (Wilson)",
+      "prompt": "Berechne für die Radarkontrolle (23 von 167) das empfohlene Wilson-KI.",
+      "starter": "",
+      "solution": "BinomCI(x = 23, n = 167, method = \"wilson\")",
+      "hint": "Wilson ist der Standard von BinomCI(), method = \"wilson\" darf man auch weglassen."
+    },
+    {
+      "id": "b5-code-wald-hand",
+      "type": "code",
+      "title": "Wald-KI von Hand",
+      "prompt": "Berechne das Wald-KI für die Radarkontrolle von Hand mit qnorm() und sqrt(). Das Ergebnis soll ein Vektor mit unterer und oberer Grenze sein.",
+      "starter": "h <- 23 / 167\nn <- 167\n",
+      "solution": "h <- 23 / 167\nn <- 167\nh + c(-1, 1) * qnorm(0.975) * sqrt(h * (1 - h) / n)",
+      "hint": "h ± z · √(h · (1 − h) / n), z = qnorm(0.975)."
+    },
+    {
+      "id": "b5-code-umfrage",
+      "type": "code",
+      "title": "KI für eine Umfrage",
+      "prompt": "In einer Umfrage unter 1200 Personen finden 54 % (648 Personen) ein neues App-Design besser. Berechne das 95%-Wilson-KI für den Anteil in der Grundgesamtheit.",
+      "starter": "",
+      "solution": "BinomCI(x = 648, n = 1200)",
+      "hint": "BinomCI() braucht die Anzahl, nicht den Prozentwert."
+    },
+    {
+      "id": "b5-code-n-mittel",
+      "type": "code",
+      "title": "Stichprobengrösse Mittelwert",
+      "prompt": "Die Streuung der Wartezeiten im Callcenter ist σ = 15 s. Wie viele Anrufe braucht es, damit das 95%-KI für die mittlere Wartezeit eine Fehlermarge von höchstens e = 2 s hat? Runde auf.",
+      "starter": "",
+      "solution": "ceiling((qnorm(0.975) * 15 / 2)^2)",
+      "hint": "n = (z · σ / e)², z = qnorm(0.975), aufrunden mit ceiling()."
+    },
+    {
+      "id": "b5-code-n-anteil",
+      "type": "code",
+      "title": "Stichprobengrösse Anteil",
+      "prompt": "Eine Umfrage soll den Anteil auf ±3 Prozentpunkte genau schätzen (95 %). Über den Anteil weiss man noch nichts. Wie viele Personen braucht es?",
+      "starter": "",
+      "solution": "ceiling((qnorm(0.975) / (2 * 0.03))^2)",
+      "hint": "Ungünstigster Fall h = 0.5: n = (z / (2e))². Oder BinomCIn(p = 0.5, width = 0.06)."
+    },
+    {
+      "id": "b5-code-n-anteil-h",
+      "type": "code",
+      "title": "Stichprobengrösse mit Vorwissen",
+      "prompt": "Aus früheren Kontrollen weiss man, dass etwa 10 % der Fahrer zu schnell sind. Wie viele Fahrer muss man kontrollieren, damit das 95%-KI eine Fehlermarge von höchstens 2 Prozentpunkten hat?",
+      "starter": "",
+      "solution": "ceiling((qnorm(0.975) / 0.02)^2 * 0.1 * 0.9)",
+      "hint": "n = (z / e)² · h · (1 − h) mit h = 0.1 und e = 0.02. Aufrunden."
+    },
+    {
+      "id": "b5-code-sim",
+      "type": "code",
+      "title": "Simulation: Wie oft trifft das KI?",
+      "prompt": "Ergänze den Code: Für 1000 Stichproben (n = 30) aus N(100, 15) soll geprüft werden, ob das 95%-KI den wahren Wert 100 enthält. Am Schluss soll der Anteil der Treffer stehen.",
+      "starter": "set.seed(1)\ntreffer <- replicate(1000, {\n  s <- rnorm(30, mean = 100, sd = 15)\n  ki <- MeanCI(s)\n  ki[\"lwr.ci\"] <= 100 & ...\n})\n",
+      "solution": "set.seed(1)\ntreffer <- replicate(1000, {\n  s <- rnorm(30, mean = 100, sd = 15)\n  ki <- MeanCI(s)\n  ki[\"lwr.ci\"] <= 100 & 100 <= ki[\"upr.ci\"]\n})\nmean(treffer)",
+      "hint": "Die Bedingung lautet untere Grenze ≤ 100 und 100 ≤ obere Grenze. mean() eines logischen Vektors gibt den Anteil TRUE."
+    },
+    {
+      "id": "b5-code-wuerfel",
+      "type": "code",
+      "title": "Gesetz der grossen Zahlen",
+      "prompt": "Würfle 6000-mal mit sample() (setze vorher set.seed(1)) und berechne den Anteil der Fünfer.",
+      "starter": "set.seed(1)\n",
+      "solution": "set.seed(1)\nw <- sample(1:6, size = 6000, replace = TRUE)\nmean(w == 5)",
+      "hint": "sample(1:6, size = 6000, replace = TRUE). Der Anteil ist mean(w == 5)."
+    },
+    {
+      "id": "b5-code-boot",
+      "type": "code",
+      "title": "Bootstrap-KI",
+      "prompt": "Ergänze den Code zu einem Bootstrap-KI für die mittlere Entfernung: 1000 Bootstrap-Mittelwerte, dann das 2.5%- und das 97.5%-Quantil.",
+      "starter": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nset.seed(42)\nboot <- replicate(1000, mean(sample(x, replace = TRUE)))\n",
+      "solution": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nset.seed(42)\nboot <- replicate(1000, mean(sample(x, replace = TRUE)))\nquantile(boot, c(0.025, 0.975))",
+      "hint": "Ziehen mit Zurücklegen: sample(x, replace = TRUE). Quantile mit quantile(boot, c(0.025, 0.975))."
+    },
+    {
+      "id": "b5-out-ttest-ki",
+      "type": "output",
+      "title": "Output lesen: KI im t-Test",
+      "code": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nt.test(x)",
+      "prompt": "Wo steht das 95%-KI für die mittlere Entfernung?",
+      "options": [
+        "[3.88, 11.12]",
+        "[0, 7.5]",
+        "[4.56, 11]",
+        "[0.0008, 0.05]"
+      ],
+      "answer": 0,
+      "explanation": "Unter `95 percent confidence interval` stehen die Grenzen 3.880369 und 11.119631. 4.56 ist der t-Wert, 11 die Freiheitsgrade, 0.000816 der p-Wert des Tests gegen μ = 0.",
+      "output": "\n\tOne Sample t-test\n\ndata:  x\nt = 4.5605, df = 11, p-value = 0.000816\nalternative hypothesis: true mean is not equal to 0\n95 percent confidence interval:\n  3.880369 11.119631\nsample estimates:\nmean of x \n      7.5 \n"
+    },
+    {
+      "id": "b5-out-meanci",
+      "type": "output",
+      "title": "Output lesen: MeanCI",
+      "code": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nMeanCI(x, conf.level = 0.99)",
+      "prompt": "Wie lautet die korrekte Interpretation?",
+      "options": [
+        "Mit 99 % Konfidenz liegt die mittlere Entfernung aller Beschäftigten zwischen 2.4 und 12.6 km.",
+        "99 % der Beschäftigten wohnen zwischen 2.4 und 12.6 km entfernt.",
+        "Die mittlere Entfernung in der Stichprobe liegt mit 99 % Wahrscheinlichkeit zwischen 2.4 und 12.6 km.",
+        "Die wahre mittlere Entfernung ist 7.5 km, mit 1 % Fehler."
+      ],
+      "answer": 0,
+      "explanation": "Das KI betrifft den Mittelwert der Grundgesamtheit, nicht einzelne Personen. Der Stichprobenmittelwert 7.5 ist bekannt, über ihn braucht es keine Wahrscheinlichkeitsaussage.",
+      "output": "     mean    lwr.ci    upr.ci \n 7.500000  2.392345 12.607655 "
+    },
+    {
+      "id": "b5-out-breite",
+      "type": "output",
+      "title": "Output lesen: Konfidenzzahl",
+      "code": "x <- c(4, 11, 1, 3, 5, 4, 20, 4, 6, 16, 10, 6)\nMeanCI(x, conf.level = 0.90)\nMeanCI(x, conf.level = 0.99)",
+      "prompt": "Warum ist das zweite Intervall breiter?",
+      "options": [
+        "Weil mehr Sicherheit (99 %) ein breiteres Intervall verlangt",
+        "Weil die Stichprobe kleiner geworden ist",
+        "Weil sich der Mittelwert verändert hat",
+        "Weil MeanCI bei 99 % die Normalverteilung verwendet"
+      ],
+      "answer": 0,
+      "explanation": "Daten und Mittelwert sind gleich. Nur das t-Quantil wächst von qt(0.95, 11) = 1.80 auf qt(0.995, 11) = 3.11. Mehr Konfidenz kostet Genauigkeit.",
+      "output": "     mean    lwr.ci    upr.ci \n 7.500000  4.546577 10.453423 \n     mean    lwr.ci    upr.ci \n 7.500000  2.392345 12.607655 "
+    },
+    {
+      "id": "b5-out-wald-wilson",
+      "type": "output",
+      "title": "Output lesen: Wald und Wilson",
+      "code": "rbind(wald   = BinomCI(23, 167, method = \"wald\")[1, ],\n      wilson = BinomCI(23, 167, method = \"wilson\")[1, ])",
+      "prompt": "Welche Aussage passt zum Output?",
+      "options": [
+        "Beide haben dieselbe Punktschätzung 0.138, aber das Wilson-KI ist nicht symmetrisch um sie herum.",
+        "Das Wilson-KI hat einen anderen Schätzwert als Wald.",
+        "Das Wald-KI ist breiter, darum ist es besser.",
+        "Die beiden Methoden liefern immer identische Intervalle."
+      ],
+      "answer": 0,
+      "explanation": "est ist bei beiden 23 / 167 = 0.1377. Wald liegt symmetrisch (± 0.052), Wilson ist leicht nach oben verschoben: 0.094 bis 0.198. Bei kleinem n oder Anteilen nahe 0 oder 1 sind die Unterschiede grösser.",
+      "output": "             est     lwr.ci    upr.ci\nwald   0.1377246 0.08545864 0.1899905\nwilson 0.1377246 0.09355743 0.1981836"
+    },
+    {
+      "id": "b5-out-wald-klein",
+      "type": "output",
+      "title": "Output lesen: Wald bei kleinem n",
+      "code": "BinomCI(2, 20, method = \"wald\")\nBinomCI(2, 20, method = \"wilson\")",
+      "prompt": "2 von 20 Bauteilen sind defekt. Warum empfiehlt man hier Wilson?",
+      "options": [
+        "Die Wald-Formel ergäbe eine negative untere Grenze, darum wird sie bei 0 abgeschnitten. Wilson bleibt sinnvoll.",
+        "Wilson liefert immer das schmalere Intervall.",
+        "Wald darf man nur für Mittelwerte verwenden.",
+        "Bei Wald ist der Schätzwert falsch."
+      ],
+      "answer": 0,
+      "explanation": "Wald rechnet 0.1 ± 1.96 · √(0.1 · 0.9 / 20) = 0.1 ± 0.13, die untere Grenze wäre negativ. Ein Anteil unter 0 ist unmöglich. Wilson liefert [0.028, 0.301].",
+      "output": "     est lwr.ci    upr.ci\n[1,] 0.1      0 0.2314784\n     est     lwr.ci    upr.ci\n[1,] 0.1 0.02786648 0.3010336"
+    },
+    {
+      "id": "b5-out-sim",
+      "type": "output",
+      "title": "Output lesen: Simulation",
+      "code": "set.seed(1)\ntreffer <- replicate(1000, {\n  s <- rnorm(30, mean = 100, sd = 15)\n  ki <- MeanCI(s)\n  ki[\"lwr.ci\"] <= 100 & 100 <= ki[\"upr.ci\"]\n})\nmean(treffer)",
+      "prompt": "Was zeigt die Zahl?",
+      "options": [
+        "Rund 96 % der 1000 Intervalle enthalten den wahren Mittelwert 100, wie bei einem 95%-KI zu erwarten.",
+        "Der wahre Mittelwert liegt mit 95.8 % Wahrscheinlichkeit bei 100.",
+        "95.8 % der Werte liegen im Intervall.",
+        "Das Verfahren ist fehlerhaft, weil es nicht genau 95 % sind."
+      ],
+      "answer": 0,
+      "explanation": "Über viele Stichproben treffen etwa 95 % der Intervalle den wahren Wert. Kleine Abweichungen wie 95.8 % sind Zufall der Simulation.",
+      "output": "[1] 0.958"
+    },
+    {
+      "id": "b5-mc-interpretation",
+      "type": "mc",
+      "title": "Was bedeutet 95 %?",
+      "prompt": "Ein 95%-KI für die mittlere Wartezeit lautet [3.2, 4.1] Minuten. Welche Aussage beschreibt das Verfahren korrekt?",
+      "options": [
+        "95 % aller Kunden warten zwischen 3.2 und 4.1 Minuten.",
+        "Würde man viele Stichproben ziehen und jedes Mal ein KI berechnen, enthielten etwa 95 % dieser Intervalle die wahre mittlere Wartezeit.",
+        "Der Stichprobenmittelwert liegt mit 95 % Wahrscheinlichkeit im Intervall.",
+        "Die wahre mittlere Wartezeit ändert sich in 5 % der Fälle."
+      ],
+      "answer": 1,
+      "explanation": "Die 95 % beschreiben, wie oft das Verfahren über viele Stichproben den festen, aber unbekannten Wert μ einschliesst. Einzelne Wartezeiten streuen viel stärker."
+    },
+    {
+      "id": "b5-mc-n4",
+      "type": "mc",
+      "title": "Mehr Daten",
+      "prompt": "Man vervierfacht die Stichprobengrösse. Was passiert ungefähr mit der Breite des KI für den Mittelwert?",
+      "options": [
+        "Sie wird viertel so gross.",
+        "Sie halbiert sich.",
+        "Sie bleibt gleich.",
+        "Sie verdoppelt sich."
+      ],
+      "answer": 1,
+      "explanation": "Die Breite hängt von 1 / √n ab. √4 = 2, also halbe Breite."
+    },
+    {
+      "id": "b5-mc-konfidenz",
+      "type": "mc",
+      "title": "Höhere Konfidenzzahl",
+      "prompt": "Man rechnet ein 99%- statt ein 95%-KI mit denselben Daten. Was gilt?",
+      "options": [
+        "Das 99%-KI ist schmaler, weil es genauer ist.",
+        "Das 99%-KI ist breiter.",
+        "Beide sind gleich breit, nur die Interpretation ändert sich.",
+        "Das 99%-KI hat einen anderen Mittelpunkt."
+      ],
+      "answer": 1,
+      "explanation": "Mehr Sicherheit verlangt ein grösseres Quantil (qt(0.995) statt qt(0.975)) und damit ein breiteres Intervall. Der Mittelpunkt x̄ bleibt."
+    },
+    {
+      "id": "b5-mc-t-z",
+      "type": "mc",
+      "title": "t oder z?",
+      "prompt": "Warum verwendet man beim KI für den Mittelwert meist qt() und nicht qnorm()?",
+      "options": [
+        "Weil σ der Grundgesamtheit unbekannt ist und mit s geschätzt wird. Diese zusätzliche Unsicherheit berücksichtigt die t-Verteilung.",
+        "Weil die Daten nie normalverteilt sind.",
+        "Weil qnorm() nur für Anteile funktioniert.",
+        "Weil qt() immer kleinere Werte liefert."
+      ],
+      "answer": 0,
+      "explanation": "Mit geschätztem s sind die Intervalle bei kleinem n etwas breiter nötig. Bei grossem n nähert sich die t- der Normalverteilung, qt(0.975, 1000) ≈ 1.96."
+    },
+    {
+      "id": "b5-mc-literary",
+      "type": "mc",
+      "title": "Grosse Stichprobe, falsches Resultat",
+      "prompt": "Literary Digest befragte 1936 2.4 Millionen Personen aus Telefonbüchern und Autoregistern und lag mit der Wahlprognose weit daneben. Was lernt man daraus?",
+      "options": [
+        "Die Stichprobe war zu klein.",
+        "Eine grosse Stichprobe ersetzt keine repräsentative Auswahl. Die Verzerrung bleibt, egal wie gross n ist.",
+        "Man hätte ein 99%-KI berechnen müssen.",
+        "Umfragen funktionieren grundsätzlich nicht."
+      ],
+      "answer": 1,
+      "explanation": "Telefon und Auto hatten damals vor allem Wohlhabende (Selection Bias), dazu antworteten nur wenige (Non-Response Bias). Ein grosses n macht eine verzerrte Schätzung nur präziser falsch."
+    },
+    {
+      "id": "b5-mc-feedback",
+      "type": "mc",
+      "title": "Feedback-Button",
+      "prompt": "Eine App-Firma wertet nur Antworten von Personen aus, die von sich aus auf «Feedback geben» geklickt haben. Welche Verzerrung droht vor allem?",
+      "options": [
+        "Survivorship Bias",
+        "Selbstselektion bzw. Non-Response Bias: Wer antwortet, ist besonders zufrieden oder besonders verärgert.",
+        "Keine, wenn genügend Antworten zusammenkommen.",
+        "Fehler 2. Art"
+      ],
+      "answer": 1,
+      "explanation": "Die Teilnehmenden wählen sich selbst aus. Ihre Meinung muss nicht der aller Nutzerinnen und Nutzer entsprechen, egal wie viele es sind."
+    },
+    {
+      "id": "b5-mc-survivor",
+      "type": "mc",
+      "title": "Survivorship Bias",
+      "prompt": "Ein Artikel analysiert die 50 erfolgreichsten Start-ups und folgert: «Alle Gründer haben ihr Studium abgebrochen, also hilft ein Abbruch.» Was ist das Problem?",
+      "options": [
+        "Die Stichprobe ist zu klein.",
+        "Es fehlen die gescheiterten Start-ups. Vielleicht haben dort ebenso viele abgebrochen.",
+        "Man hätte den Median verwenden müssen.",
+        "Es gibt kein Problem."
+      ],
+      "answer": 1,
+      "explanation": "Man sieht nur die «Überlebenden». Ohne Vergleich mit den Gescheiterten lässt sich kein Zusammenhang behaupten."
+    },
+    {
+      "id": "b5-mc-strategie",
+      "type": "mc",
+      "title": "Stichprobenstrategie",
+      "prompt": "Eine Bank will die Zufriedenheit in allen Regionen schätzen. Die Regionen sind unterschiedlich gross und ticken unterschiedlich. Was passt am besten?",
+      "options": [
+        "Systematische Stichprobe: jeder 50. Kunde in der Kartei",
+        "Geschichtete Stichprobe: aus jeder Region zufällig ziehen",
+        "Nur Filialen in Zürich befragen",
+        "Die ersten 500 Kunden am Schalter"
+      ],
+      "answer": 1,
+      "explanation": "Bei Teilgesamtheiten mit eigenem Verhalten zieht man aus jeder Schicht eine Zufallsstichprobe. So ist jede Region sicher vertreten."
+    },
+    {
+      "id": "b5-mc-wilson",
+      "type": "mc",
+      "title": "Wald oder Wilson?",
+      "prompt": "Warum wird für Anteile das Wilson-KI empfohlen?",
+      "options": [
+        "Es ist einfacher von Hand zu rechnen.",
+        "Das Wald-KI ist bei kleinem n oder Anteilen nahe 0 oder 1 ungenau und kann sogar Grenzen unter 0 oder über 1 liefern.",
+        "Wilson verwendet die t-Verteilung.",
+        "Wald funktioniert nur bei n > 1000."
+      ],
+      "answer": 1,
+      "explanation": "Wald hält die versprochenen 95 % oft nicht ein. Wilson bleibt auch in schwierigen Fällen nahe an 95 % und immer zwischen 0 und 1."
+    },
+    {
+      "id": "b5-mc-h05",
+      "type": "mc",
+      "title": "Warum h = 0.5?",
+      "prompt": "Bei der Planung einer Umfrage rechnet man mit h = 0.5, wenn man den Anteil nicht kennt. Warum?",
+      "options": [
+        "Weil die meisten Anteile 50 % sind.",
+        "Weil h · (1 − h) bei 0.5 am grössten ist. So ist n sicher gross genug, egal wie der Anteil ausfällt.",
+        "Weil die Formel sonst nicht funktioniert.",
+        "Weil dann das kleinste n herauskommt."
+      ],
+      "answer": 1,
+      "explanation": "0.5 · 0.5 = 0.25 ist das Maximum von h · (1 − h). Das ist der ungünstigste Fall und gibt eine sichere obere Grenze für n."
+    },
+    {
+      "id": "b5-mc-ki-test",
+      "type": "mc",
+      "title": "KI und Test",
+      "prompt": "Das 95%-KI für die Brenndauer ist [22.58, 25.42] h. Der Hersteller behauptet μ = 25 h. Was ergibt ein zweiseitiger t-Test mit α = 5 %?",
+      "options": [
+        "H₀: μ = 25 wird verworfen.",
+        "H₀: μ = 25 kann nicht verworfen werden, weil 25 im KI liegt.",
+        "Man kann es ohne p-Wert nicht sagen.",
+        "H₀ wird verworfen, weil 25 nicht gleich 24 ist."
+      ],
+      "answer": 1,
+      "explanation": "Ein zweiseitiger Test auf dem Niveau α verwirft genau dann, wenn μ₀ ausserhalb des (1 − α)-KI liegt. 25 liegt drin."
+    },
+    {
+      "id": "b5-mc-zufall",
+      "type": "mc",
+      "title": "Zufallsstichprobe",
+      "prompt": "Was ist das wichtigste Merkmal einer einfachen Zufallsstichprobe?",
+      "options": [
+        "Sie ist möglichst gross.",
+        "Jedes Element der Grundgesamtheit hat dieselbe Chance, gezogen zu werden.",
+        "Es werden nur freiwillige Teilnehmende befragt.",
+        "Jedes 10. Element wird gezogen."
+      ],
+      "answer": 1,
+      "explanation": "Gleiche Auswahlchance für alle ist die Grundlage aller KI-Formeln. Jedes 10. Element wäre eine systematische Stichprobe."
+    },
+    {
+      "id": "b5-num-treffer",
+      "type": "numeric",
+      "title": "Wie viele treffen?",
+      "prompt": "Man berechnet für 200 unabhängige Stichproben je ein 90%-KI. Wie viele Intervalle erwartet man, die den wahren Mittelwert **nicht** enthalten?",
+      "answer": 20,
+      "tolerance": 0,
+      "explanation": "Bei 90 % liegen im Mittel 10 % daneben: 0.1 · 200 = 20."
+    },
+    {
+      "id": "b5-num-breite",
+      "type": "numeric",
+      "title": "Breite halbieren",
+      "prompt": "Man will ein KI halb so breit machen wie bisher. Mit welchem Faktor muss man n multiplizieren?",
+      "answer": 4,
+      "tolerance": 0,
+      "explanation": "Die Breite hängt von 1 / √n ab. Für halbe Breite braucht es √n doppelt so gross, also n viermal so gross."
+    },
+    {
+      "id": "b5-num-umfrage",
+      "type": "numeric",
+      "title": "Fehlermarge ablesen",
+      "prompt": "Eine Umfrage meldet: «42 % Zustimmung, 95%-KI [39 %, 45 %].» Wie gross ist die Fehlermarge in Prozentpunkten?",
+      "answer": 3,
+      "tolerance": 0,
+      "explanation": "Die Fehlermarge ist die halbe Breite: (45 − 39) / 2 = 3 Prozentpunkte."
+    }
+  ]
+}

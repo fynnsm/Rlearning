@@ -86,11 +86,19 @@
     "block": 5,
     "title": "Konfidenzintervalle",
     "items": [
+      ["mean(x); k / n", "Punktschätzer für μ und für einen Anteil p"],
+      ["sd(x) / sqrt(n)", "Standardfehler des Mittelwerts"],
       ["MeanCI(x, conf.level = 0.95)", "KI für den Mittelwert"],
-      ["mean(x) + c(-1, 1) * qt(0.975, n - 1) * sd(x) / sqrt(n)", "Dasselbe von Hand"],
-      ["BinomCI(x = 21, n = 60, method = \"wilson\")", "KI für einen Anteil"],
-      ["BinomCIn(p = 0.5, width = 0.06)", "Benötigtes n für eine KI-Breite"],
-      ["t.test(x)$conf.int", "KI aus dem t-Test"]
+      ["mean(x) + c(-1, 1) * qt(0.975, n - 1) * sd(x) / sqrt(n)", "Dasselbe von Hand (auch mit Kennzahlen x̄, s, n)"],
+      ["t.test(x)$conf.int", "KI aus dem t-Test"],
+      ["BinomCI(x = 23, n = 167, method = \"wilson\")", "KI für einen Anteil (\"wald\" für die klassische Formel)"],
+      ["h + c(-1, 1) * qnorm(0.975) * sqrt(h * (1 - h) / n)", "Wald-KI von Hand"],
+      ["ceiling((qnorm(0.975) * sigma / e)^2)", "Benötigtes n für Mittelwert, Fehlermarge e"],
+      ["ceiling((qnorm(0.975) / e)^2 * h * (1 - h))", "Benötigtes n für Anteil (h unbekannt: 0.5)"],
+      ["BinomCIn(p = 0.5, width = 0.06)", "Benötigtes n, width = ganze Breite = 2 · e"],
+      ["sample(x, size, replace = TRUE)", "Stichprobe ziehen (mit Zurücklegen)"],
+      ["quantile(replicate(1000, mean(sample(x, replace = TRUE))), c(0.025, 0.975))", "Bootstrap-KI"],
+      ["μ₀ ausserhalb des 95%-KI → H₀ verwerfen", "Zusammenhang KI und zweiseitiger Test"]
     ]
   },
   {

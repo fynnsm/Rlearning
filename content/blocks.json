@@ -32,7 +32,7 @@
     "title": "Stichproben und Konfidenzintervalle",
     "date": "2026-12-08",
     "topics": ["Prinzip des Konfidenzintervalls (Simulation)", "KI für Mittelwerte", "KI für Anteile", "Benötigte Stichprobengrösse"],
-    "ready": false
+    "ready": true
   },
   {
     "id": 6,
