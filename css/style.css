@@ -186,6 +186,7 @@ main { max-width: 980px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
 
 /* ---------- Farben pro Block (Apple-Systemfarben) ---------- */
 
+[data-block='0'] { --c: #a2845e; --c2: #d4b48a; }
 [data-block='1'] { --c: #007aff; --c2: #5ac8fa; }
 [data-block='2'] { --c: #5856d6; --c2: #8e8cf0; }
 [data-block='3'] { --c: #af52de; --c2: #e08cff; }

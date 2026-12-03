@@ -1,5 +1,12 @@
 [
   {
+    "id": 0,
+    "title": "R-Grundlagen",
+    "label": "Vorbereitung",
+    "topics": ["R als Taschenrechner, Variablen mit <-", "Vektoren, c() und Selektion mit [ ]", "Datentypen, NA und factor", "Data Frames mit $ und [ , ]", "str(), head(), summary()", "Pakete und read_xlsx()", "Typische Fehlermeldungen"],
+    "ready": true
+  },
+  {
     "id": 1,
     "title": "Empirische Verteilungen und Kennzahlen",
     "date": "2026-10-01",

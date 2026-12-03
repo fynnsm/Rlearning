@@ -136,6 +136,56 @@ Freq <- function(x, breaks = NULL, right = TRUE) {
 for (.n in ls(.rl_daten)) assign(.n, get(.n, envir = .rl_daten))
 rm(.n)
 
+# Block 0: Datensaetze aus dem Vorbereitungsauftrag. Sie werden nur ueber
+# read_xlsx() bzw. ladeBuchdaten() geladen und liegen nicht schon im
+# Workspace, damit man das Einlesen selbst ueben kann.
+# us.xlsx (Uebung 2.7.3): echte Werte aus dem R-Datensatz state.x77 (1977).
+.rl_daten$us <- data.frame(
+  state = rownames(state.x77), region = state.region, state.x77, row.names = NULL)
+names(.rl_daten$us) <- c("state", "region", "population", "income", "illiteracy",
+                         "lifexp", "murder", "hsgrad", "frost", "area")
+
+# pizza.xlsx (Uebung 2.7.2): Spalten wie im Buch, Werte kuenstlich erzeugt
+# (mit einigen fehlenden Werten wie im Original).
+local({
+  alt <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
+  set.seed(2007)
+  n <- 120
+  area <- sample(c("Brent", "Camden", "Westminster"), n, replace = TRUE, prob = c(0.4, 0.3, 0.3))
+  count <- sample(1:6, n, replace = TRUE, prob = c(0.2, 0.3, 0.2, 0.15, 0.1, 0.05))
+  delivery <- round(rgamma(n, shape = 6, rate = 0.25), 1)
+  d <- data.frame(
+    index = 1:n,
+    weekday = sample(c("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"), n, replace = TRUE),
+    area = area,
+    count = count,
+    price = round(count * runif(n, 9, 14) + rnorm(n, 0, 2), 2),
+    operator = sample(c("Allanah", "Maria", "Rhonda"), n, replace = TRUE),
+    driver = sample(c("Butcher", "Carpenter", "Carter", "Farmer", "Hunter", "Miller", "Taylor"),
+                    n, replace = TRUE),
+    delivery_min = delivery,
+    temperature = round(62 - 0.45 * delivery + rnorm(n, 0, 3), 1),
+    wine_ordered = rbinom(n, 1, 0.2),
+    quality = sample(c("low", "medium", "high"), n, replace = TRUE, prob = c(0.25, 0.45, 0.3))
+  )
+  d$price[c(7, 38, 81)] <- NA
+  d$temperature[c(15, 66)] <- NA
+  d$quality[c(22, 90, 104)] <- NA
+  .rl_daten$pizza <- d
+  if (is.null(alt)) rm(".Random.seed", envir = globalenv()) else assign(".Random.seed", alt, envir = globalenv())
+})
+
+# Hilfsfunktion aus dem Vorbereitungsauftrag. In RStudio laedt sie die Datei
+# aus dem Internet herunter; hier liefert sie den nachgebauten Datensatz.
+ladeBuchdaten <- function(datei) as.data.frame(read_xlsx(datei))
+
+# Pakete muss man im Browser nicht installieren.
+install.packages <- function(pkgs, ...) {
+  message("Hinweis: Im Browser musst du nichts installieren (",
+          paste(pkgs, collapse = ", "), "). In RStudio machst du das einmal pro Computer.")
+  invisible(NULL)
+}
+
 # Ersatz fuer readxl::read_xlsx: liefert die nachgebauten Kurs-Datensaetze,
 # z.B. read_xlsx("http://www.signorell.net/buch/kisten.xlsx").
 read_xlsx <- function(path, ...) {
