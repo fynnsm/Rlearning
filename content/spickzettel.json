@@ -120,7 +120,7 @@
       ["h + c(-1, 1) * qnorm(0.975) * sqrt(h * (1 - h) / n)", "Wald-KI von Hand"],
       ["ceiling((qnorm(0.975) * sigma / e)^2)", "Benötigtes n für Mittelwert, Fehlermarge e"],
       ["ceiling((qnorm(0.975) / e)^2 * h * (1 - h))", "Benötigtes n für Anteil (h unbekannt: 0.5)"],
-      ["BinomCIn(p = 0.5, width = 0.06)", "Benötigtes n, width = ganze Breite = 2 · e"],
+      ["BinomCIn(p = 0.5, width = 0.06)", "Benötigtes n (Wilson, nicht aufgerundet; fast wie von Hand), width = ganze Breite = 2 · e"],
       ["sample(x, size, replace = TRUE)", "Stichprobe ziehen (mit Zurücklegen)"],
       ["quantile(replicate(1000, mean(sample(x, replace = TRUE))), c(0.025, 0.975))", "Bootstrap-KI"],
       ["μ₀ ausserhalb des 95%-KI → H₀ verwerfen", "Zusammenhang KI und zweiseitiger Test"]
