@@ -19,8 +19,8 @@
     },
     {
       "title": "2. Data Frames und Datensätze",
-      "body": "Ein **Data Frame** ist eine Datentabelle: **Zeilen sind Beobachtungen**, **Spalten sind Variablen**. Das entspricht dem analytischen Datensatz (ADS) aus dem Buch.\n\n- `str(d)` zeigt Anzahl Zeilen, Variablen und deren Typ, `head(d)` die ersten Zeilen, `summary(d)` Kennzahlen je Spalte\n- `nrow(d)`, `ncol(d)`, `dim(d)`, `names(d)`\n- Spalte: `d$umsatz` (oder `d[, \"umsatz\"]`), Zeile: `d[2, ]`, Zelle: `d[2, \"umsatz\"]`\n- Zeilen filtern: `d[d$segment == \"KMU\", ]` (Bedingung **vor** dem Komma)\n- Neue Variable: `d$neu <- ...`, zum Beispiel mit `ifelse(bedingung, \"ja\", \"nein\")` (wie WENN() in Excel)\n\n**Daten einlesen in RStudio.** Im Kurs lädst du die Excel-Dateien des Buchs mit `readxl`:\n\n```\nlibrary(readxl)\nd <- as.data.frame(read_xlsx(\"datei.xlsx\"))\n```\n\nIm Kurs gibt es dafür die Hilfsfunktion `ladeBuchdaten(\"us.xlsx\")`. Im Browser geht das (noch) nicht. Hier verwenden wir deshalb Datensätze, die in R eingebaut sind (`airquality`, `iris`, `state.x77` …), oder schreiben kleine Daten direkt mit `c()` und `data.frame()` ab. Der Datensatz `us.xlsx` aus Übung 2.7.3 steckt fast identisch in `state.x77`.",
-      "code": "us <- data.frame(state = rownames(state.x77), region = state.region,\n                 state.x77, row.names = NULL)\nnames(us) <- c(\"state\", \"region\", \"population\", \"income\", \"illiteracy\",\n               \"lifexp\", \"murder\", \"hsgrad\", \"frost\", \"area\")\n\nstr(us)\nnrow(us)\nsum(us$population)           # Bevölkerung total (in 1000)\nrange(us$income)             # kleinstes und grösstes Einkommen\n\nus$popdens <- us$population / us$area     # neue Variable\nus$clima <- ifelse(us$frost < 70, \"warm\", \"kalt\")\ntable(us$clima)\nhead(us[us$region == \"West\", c(\"state\", \"population\", \"clima\")])"
+      "body": "Ein **Data Frame** ist eine Datentabelle: **Zeilen sind Beobachtungen**, **Spalten sind Variablen**. Das entspricht dem analytischen Datensatz (ADS) aus dem Buch.\n\n- `str(d)` zeigt Anzahl Zeilen, Variablen und deren Typ, `head(d)` die ersten Zeilen, `summary(d)` Kennzahlen je Spalte\n- `nrow(d)`, `ncol(d)`, `dim(d)`, `names(d)`\n- Spalte: `d$umsatz` (oder `d[, \"umsatz\"]`), Zeile: `d[2, ]`, Zelle: `d[2, \"umsatz\"]`\n- Zeilen filtern: `d[d$segment == \"KMU\", ]` (Bedingung **vor** dem Komma)\n- Neue Variable: `d$neu <- ...`, zum Beispiel mit `ifelse(bedingung, \"ja\", \"nein\")` (wie WENN() in Excel)\n\n**Daten einlesen in RStudio.** Im Kurs lädst du die Excel-Dateien des Buchs mit `readxl`:\n\n```\nlibrary(readxl)\nd <- as.data.frame(read_xlsx(\"datei.xlsx\"))\n```\n\nIm Kurs gibt es dafür die Hilfsfunktion `ladeBuchdaten(\"us.xlsx\")`. Das funktioniert auch hier im Browser: `ladeBuchdaten()` und `read_xlsx()` liefern die Datensätze des Kurses nachgebaut (`us.xlsx` mit den echten Werten aus `state.x77`, andere mit künstlichen Werten). Daneben kannst du Datensätze nutzen, die in R eingebaut sind (`airquality`, `iris` …), oder kleine Daten direkt mit `c()` und `data.frame()` schreiben.",
+      "code": "us <- ladeBuchdaten(\"us.xlsx\")\n\nstr(us)\nnrow(us)\nsum(us$population)           # Bevölkerung total (in 1000)\nrange(us$income)             # kleinstes und grösstes Einkommen\n\nus$popdens <- us$population / us$area     # neue Variable\nus$clima <- ifelse(us$frost < 70, \"warm\", \"kalt\")\ntable(us$clima)\nhead(us[us$region == \"West\", c(\"state\", \"population\", \"clima\")])"
     },
     {
       "title": "3. Skalen: was darf man rechnen?",
@@ -101,8 +101,8 @@
       "type": "code",
       "title": "US-Staaten: Bevölkerung",
       "prompt": "Übung 2.7.3 c): Berechne die **Summe der Bevölkerung** aller Staaten (Variable `population`, in 1000).",
-      "starter": "us <- data.frame(state = rownames(state.x77), region = state.region,\n                 state.x77, row.names = NULL)\nnames(us) <- c(\"state\", \"region\", \"population\", \"income\", \"illiteracy\",\n               \"lifexp\", \"murder\", \"hsgrad\", \"frost\", \"area\")\n\n# Dein Code:\n",
-      "solution": "us <- data.frame(state = rownames(state.x77), region = state.region,\n                 state.x77, row.names = NULL)\nnames(us) <- c(\"state\", \"region\", \"population\", \"income\", \"illiteracy\",\n               \"lifexp\", \"murder\", \"hsgrad\", \"frost\", \"area\")\nsum(us$population)",
+      "starter": "us <- ladeBuchdaten(\"us.xlsx\")\n\n# Dein Code:\n",
+      "solution": "us <- ladeBuchdaten(\"us.xlsx\")\nsum(us$population)",
       "hint": "Eine Spalte wählst du mit `us$population`."
     },
     {
@@ -110,8 +110,8 @@
       "type": "code",
       "title": "US-Staaten: Klima",
       "prompt": "Übung 2.7.3 f): Erzeuge die Variable `us$clima` mit «warm» (frost < 70) und «kalt» (sonst). Gib danach die Häufigkeitstabelle von `us$clima` aus.",
-      "starter": "us <- data.frame(state = rownames(state.x77), region = state.region,\n                 state.x77, row.names = NULL)\nnames(us) <- c(\"state\", \"region\", \"population\", \"income\", \"illiteracy\",\n               \"lifexp\", \"murder\", \"hsgrad\", \"frost\", \"area\")\n\n# Dein Code:\n",
-      "solution": "us <- data.frame(state = rownames(state.x77), region = state.region,\n                 state.x77, row.names = NULL)\nnames(us) <- c(\"state\", \"region\", \"population\", \"income\", \"illiteracy\",\n               \"lifexp\", \"murder\", \"hsgrad\", \"frost\", \"area\")\nus$clima <- ifelse(us$frost < 70, \"warm\", \"kalt\")\ntable(us$clima)",
+      "starter": "us <- ladeBuchdaten(\"us.xlsx\")\n\n# Dein Code:\n",
+      "solution": "us <- ladeBuchdaten(\"us.xlsx\")\nus$clima <- ifelse(us$frost < 70, \"warm\", \"kalt\")\ntable(us$clima)",
       "hint": "`ifelse(bedingung, \"warm\", \"kalt\")`, danach `table()`."
     },
     {
