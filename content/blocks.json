@@ -3,8 +3,8 @@
     "id": 1,
     "title": "Empirische Verteilungen und Kennzahlen",
     "date": "2026-10-01",
-    "topics": ["Häufigkeitstabellen und Histogramm", "Empirische Verteilungsfunktion", "Mittelwert, Median, Quantile, Streuung", "Boxplot", "Kennzahlen nach Gruppen"],
-    "ready": false
+    "topics": ["R-Grundlagen: Vektoren und Data Frames", "Skalen und Häufigkeitstabellen", "Histogramm und empirische Verteilungsfunktion", "Mittelwert, Median, Quantile, Streuung", "Boxplot und Form der Verteilung", "Kennzahlen nach Gruppen"],
+    "ready": true
   },
   {
     "id": 2,
