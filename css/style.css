@@ -592,3 +592,43 @@ main { max-width: 980px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
   main { padding: 0; }
   .card { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
 }
+
+/* ---------- Einstellungen ---------- */
+
+.settings { max-width: 680px; }
+.group-title { font: 600 0.82rem/1.2 var(--sans); letter-spacing: -0.005em; color: var(--muted); text-transform: uppercase; margin: 1.5rem 0 0.5rem 1rem; }
+.group-foot { margin: -0.6rem 1rem 1.6rem; }
+.card.list { padding: 0; overflow: hidden; }
+.list-row {
+  display: flex; align-items: center; gap: 0.85rem;
+  width: 100%; min-height: 56px;
+  padding: 0.6rem 1rem;
+  font: inherit; color: var(--text); text-align: left;
+  background: none; border: 0;
+}
+.list-row + .list-row { box-shadow: inset 0 0.5px 0 var(--separator); }
+.row-text { flex: 1; min-width: 0; line-height: 1.3; }
+.list-row .btn.small { margin: 0; flex: none; }
+.block-icon.small { width: 32px; height: 32px; border-radius: 8px; font-size: 0.95rem; flex: none; }
+.block-icon.neutral { background: var(--muted); box-shadow: none; }
+.danger-row { justify-content: center; color: var(--bad); cursor: pointer; font-weight: 500; }
+.danger-row:hover:not(:disabled) { background: var(--bad-soft); }
+.btn.destructive { color: var(--bad); }
+.danger-row:disabled, .btn.destructive:disabled { color: var(--tertiary); cursor: default; }
+.btn.destructive.filled { background: var(--bad); color: #fff; }
+.btn.destructive.filled:hover { opacity: 0.9; }
+.notice { background: var(--ok-soft); color: var(--ok); border-radius: var(--r-md); padding: 0.75rem 1rem; font-size: 0.92rem; font-weight: 500; }
+
+dialog.alert {
+  width: min(340px, calc(100vw - 2rem));
+  border: 0; border-radius: 16px;
+  padding: 1.4rem 1.3rem 1.1rem;
+  background: var(--surface); color: var(--text);
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+dialog.alert::backdrop { background: rgba(0, 0, 0, 0.35); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+dialog.alert h2 { font-size: 1.08rem; margin: 0 0 0.4rem; }
+dialog.alert p { font-size: 0.9rem; color: var(--muted); margin: 0 0 1.2rem; }
+.alert-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.alert-actions .btn { justify-content: center; }

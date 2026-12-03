@@ -436,6 +436,98 @@ async function pageConsole() {
   return el;
 }
 
+// ---------- Bestätigungsdialog ----------
+
+function confirmDialog({ title, text, confirmLabel }) {
+  return new Promise((resolve) => {
+    const dlg = h(`
+      <dialog class="alert" aria-labelledby="alert-title">
+        <h2 id="alert-title">${esc(title)}</h2>
+        <p>${esc(text)}</p>
+        <div class="alert-actions">
+          <button class="btn" value="cancel">Abbrechen</button>
+          <button class="btn destructive filled" value="ok">${esc(confirmLabel)}</button>
+        </div>
+      </dialog>`);
+    let ok = false;
+    dlg.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      ok = b.value === 'ok';
+      dlg.close();
+    }));
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => { dlg.remove(); resolve(ok); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    dlg.querySelector('button[value="cancel"]').focus();
+  });
+}
+
+let settingsNotice = '';
+
+async function pageSettings() {
+  const blocks = (await loadBlocks()).filter((b) => b.ready);
+  const trainer = await loadJSON('content/welcher-test.json');
+  const groups = [];
+  for (const b of blocks) {
+    const ids = (await loadBlock(b.id)).exercises.map((e) => e.id);
+    groups.push({ key: `block-${b.id}`, block: b.id, icon: b.id, title: `Block ${b.id}: ${b.title}`, name: `Block ${b.id}`, ids, unit: 'Aufgaben' });
+  }
+  groups.push({ key: 'trainer', icon: '?', title: 'Welcher Test passt?', name: 'den Trainer «Welcher Test passt?»', ids: trainer.scenarios.map((s) => s.id), unit: 'Situationen' });
+  const total = progress.countStored();
+  const notice = settingsNotice;
+  settingsNotice = '';
+
+  const el = h(`
+    <section class="settings">
+      <h1>Einstellungen</h1>
+      ${notice ? `<div class="notice" role="status">${esc(notice)}</div>` : ''}
+      <h2 class="group-title">Lernfortschritt</h2>
+      <div class="card list"></div>
+      <p class="small muted group-foot">Zurücksetzen löscht gelöste Aufgaben und die Wiederholungen. Dein Fortschritt ist nur in diesem Browser gespeichert und lässt sich danach nicht wiederherstellen.</p>
+      <div class="card list">
+        <button class="list-row danger-row" data-key="all" ${total ? '' : 'disabled'}>Gesamten Fortschritt zurücksetzen</button>
+      </div>
+    </section>`);
+  const list = el.querySelector('.list');
+  for (const g of groups) {
+    const stored = progress.countStored(g.ids);
+    const solved = g.ids.filter((id) => progress.isSolved(id)).length;
+    const row = h(`
+      <div class="list-row" ${g.block != null ? `data-block="${g.block}"` : ''}>
+        <span class="block-icon small ${g.block == null ? 'neutral' : ''}" aria-hidden="true">${g.icon}</span>
+        <div class="row-text">
+          <div>${esc(g.title)}</div>
+          <div class="small muted">${stored ? `${solved} von ${g.ids.length} ${g.unit} gelöst` : 'Noch kein Fortschritt'}</div>
+        </div>
+        <button class="btn small destructive" ${stored ? '' : 'disabled'}>Zurücksetzen</button>
+      </div>`);
+    row.querySelector('button').addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: `${g.name.charAt(0).toUpperCase() + g.name.slice(1)} zurücksetzen?`,
+        text: `Der Fortschritt für ${g.name} wird gelöscht. Das lässt sich nicht rückgängig machen.`,
+        confirmLabel: 'Zurücksetzen',
+      });
+      if (!ok) return;
+      progress.resetIds(g.ids);
+      settingsNotice = `Fortschritt für ${g.name} wurde zurückgesetzt.`;
+      route();
+    });
+    list.appendChild(row);
+  }
+  el.querySelector('[data-key="all"]').addEventListener('click', async () => {
+    const ok = await confirmDialog({
+      title: 'Gesamten Fortschritt zurücksetzen?',
+      text: 'Alle gelösten Aufgaben, Wiederholungen und Trainer-Ergebnisse werden gelöscht. Das lässt sich nicht rückgängig machen.',
+      confirmLabel: 'Alles zurücksetzen',
+    });
+    if (!ok) return;
+    progress.reset();
+    settingsNotice = 'Der gesamte Fortschritt wurde zurückgesetzt.';
+    route();
+  });
+  return el;
+}
+
 // ---------- Router ----------
 
 async function route() {
@@ -447,6 +539,7 @@ async function route() {
     else if (parts[0] === 'welcher-test') view = await pageWhichTest();
     else if (parts[0] === 'spickzettel') view = await pageCheatsheet();
     else if (parts[0] === 'konsole') view = await pageConsole();
+    else if (parts[0] === 'einstellungen') view = await pageSettings();
     else view = await pageHome();
   } catch (e) {
     view = h(`<section><p>Inhalt konnte nicht geladen werden: ${esc(e.message)}</p></section>`);
