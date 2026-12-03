@@ -118,13 +118,19 @@
     "block": 7,
     "title": "Multiple lineare Regression",
     "items": [
-      ["lm(preis ~ wandflaeche + typ, data = d)", "Mehrere Prädiktoren"],
-      ["d$typ <- factor(d$typ)", "Kategoriale Variable als Faktor"],
-      ["lm(y ~ x1 * x2, data = d)", "Interaktion"],
-      ["lm(log(y) ~ x, data = d)", "Transformation"],
-      ["summary(fit)$adj.r.squared; AIC(fit)", "Gütekriterien"],
-      ["anova(fit1, fit2)", "Modellvergleich"],
-      ["DescTools::VIF(fit)", "Multikollinearität (nur RStudio)"]
+      ["lm(y ~ x1 + x2 + x3, data = d)", "Mehrere Prädiktoren"],
+      ["d$typ <- factor(d$typ)", "Kategoriale Variable als Faktor (k Stufen → k − 1 Dummies)"],
+      ["d$typ <- relevel(d$typ, ref = \"Holz\")", "Referenzkategorie wählen"],
+      ["predict(fit, newdata = data.frame(x1 = 2, x2 = 5))", "Vorhersage (alle Prädiktoren angeben)"],
+      ["lm(y ~ x1 * x2, data = d)", "Interaktion (= x1 + x2 + x1:x2)"],
+      ["lm(y ~ x + I(x^2), data = d)", "Quadratischer Term (linearen Term behalten)"],
+      ["lm(log(y) ~ x, data = d)", "Transformation (β ≈ relative Änderung)"],
+      ["summary(fit)$adj.r.squared", "Adjustiertes R² (höher besser)"],
+      ["AIC(fit1, fit2)", "AIC (tiefer besser)"],
+      ["anova(fit_klein, fit_gross)", "F-Test für verschachtelte Modelle"],
+      ["confint(fit, level = 0.99)", "Konfidenzintervalle der Koeffizienten"],
+      ["DescTools::VIF(fit)", "Multikollinearität (über 5 bzw. 10 problematisch; in der App: VIF(fit))"],
+      ["1 / (1 - summary(lm(x1 ~ x2 + x3, data = d))$r.squared)", "VIF von Hand"]
     ]
   }
 ]

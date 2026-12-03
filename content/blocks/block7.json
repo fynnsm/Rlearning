@@ -1,0 +1,535 @@
+{
+  "id": 7,
+  "title": "Multiple lineare Regression",
+  "intro": "Die multiple Regression erklärt eine Zielgrösse mit **mehreren** Variablen gleichzeitig. Du lernst, kategoriale Prädiktoren als Dummies einzubinden, Interaktionen und Transformationen einzusetzen und Modelle mit adjustiertem R², AIC und F-Test zu vergleichen. Die Kursdatensätze `kisten` und `werbemix` sind in der App bereits geladen (nachgebaut, siehe Abschnitt 10).",
+  "goals": [
+    "Ein lineares Modell mit mehreren erklärenden Variablen mit lm() rechnen",
+    "Koeffizienten sachlogisch interpretieren, bei sonst gleichen Werten",
+    "Kategoriale Variablen als Faktor einbinden und Dummy-Koeffizienten relativ zur Referenzkategorie deuten",
+    "Interaktionen, quadratische Terme und Log-Transformationen einsetzen",
+    "Modelle mit adjustiertem R², AIC und anova() vergleichen und Variablen begründet entfernen",
+    "Multikollinearität mit dem VIF erkennen",
+    "Die Modellvoraussetzungen mit Residuen-Plots prüfen"
+  ],
+  "theory": [
+    {
+      "title": "1. Ein Modell mit mehreren Prädiktoren",
+      "body": "Bei der multiplen Regression erklärt man eine Zielgrösse y mit **mehreren** erklärenden Variablen:\n\ny = β₀ + β₁·x₁ + β₂·x₂ + … + ε, mit ε ~ N(0, σ²)\n\nIn R ändert sich nur die Formel. Die Prädiktoren werden mit `+` verbunden: `lm(y ~ x1 + x2 + x3, data = d)`.\n\n**Beispiel Werbemix:** Der Umsatz (in 1000 Stück) soll durch die Werbeausgaben für TV, Radio und Print (je in 1000 CHF) erklärt werden. Der Datensatz `werbemix` ist in der App schon geladen.\n\n**Interpretation eines Koeffizienten:** «Pro zusätzlichen 1000 CHF TV-Werbung steigt der Umsatz im Mittel um β₁ · 1000 Stück, **wenn Radio und Print gleich bleiben**.» Dieser Zusatz (ceteris paribus) ist bei der multiplen Regression wichtig: Jeder Koeffizient zeigt den Effekt seiner Variable, während alle anderen Prädiktoren festgehalten werden.\n\nDie Zeilen im `summary()` testen je H₀: βᵢ = 0. Ein kleiner p-Wert heisst: diese Variable trägt **zusätzlich zu den anderen** etwas zur Erklärung bei.",
+      "code": "# Daten anschauen (im Kurs: read_xlsx(\"http://www.signorell.net/buch/werbemix.xlsx\"))\nstr(werbemix)\n\nm_voll <- lm(umsatz ~ tv + radio + print, data = werbemix)\nsummary(m_voll)"
+    },
+    {
+      "title": "2. Vorhersage und Rechnen von Hand",
+      "body": "Eine Vorhersage ist das Einsetzen in die Modellgleichung. Beispiel aus den Folien (Diamanten):\n\nprice = 13003.4 + 7858.8 · carat − 151.2 · depth − 104.5 · table\n\nFür carat = 0.5, depth = 60, table = 59 ergibt das 13003.4 + 3929.4 − 9072 − 6165.5 = **1695.3**.\n\nIn R übernimmt `predict()` das Rechnen. Im `data.frame` braucht es **alle** Prädiktoren des Modells, mit genau den Spaltennamen aus den Daten. Mit `interval = \"prediction\"` kommt ein Vorhersageintervall für einen einzelnen neuen Wert dazu, mit `interval = \"confidence\"` ein Konfidenzintervall für den mittleren Wert.",
+      "code": "m_voll <- lm(umsatz ~ tv + radio + print, data = werbemix)\nneu <- data.frame(tv = 200, radio = 30, print = 40)\npredict(m_voll, newdata = neu)\npredict(m_voll, newdata = neu, interval = \"prediction\")\n\n# Dasselbe von Hand\nb <- coef(m_voll)\nb[\"(Intercept)\"] + b[\"tv\"] * 200 + b[\"radio\"] * 30 + b[\"print\"] * 40"
+    },
+    {
+      "title": "3. Kategoriale Prädiktoren und Dummy-Kodierung",
+      "body": "Auch qualitative Variablen (Kistentyp, Schliff, Region) können ins Modell. R macht daraus automatisch **Dummy-Variablen** (0/1). Eine Variable mit k Ausprägungen bekommt **k − 1** Dummies. Die Ausprägung ohne eigenen Dummy ist die **Referenzkategorie**; bei R ist das die erste Stufe, also alphabetisch die erste.\n\n**Beispiel Kisten:** Der Preis einer Kiste (CHF) hängt von der Wandfläche (m²) und vom Typ (Holz, Karton, Metall) ab. Holz ist alphabetisch zuerst und damit die Referenz. Im Output erscheinen `typKarton` und `typMetall`.\n\n**Interpretation:** `typKarton = −5.47` heisst: Eine Kartonkiste kostet bei gleicher Wandfläche im Mittel 5.47 CHF **weniger als eine Holzkiste**. Ein Dummy-Koeffizient ist immer ein Unterschied zur Referenzkategorie, nie ein absoluter Preis.\n\nIst eine Variable als Text (`chr`) gespeichert, behandelt `lm()` sie automatisch als Faktor. Zahlencodes (z.B. 1, 2, 3) dagegen nicht: Die musst du mit `factor()` umwandeln, sonst rechnet R mit ihnen wie mit Messwerten. Mit `relevel()` wählst du eine andere Referenzkategorie.",
+      "code": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nstr(kisten)\nkisten$typ <- factor(kisten$typ)\nlevels(kisten$typ)     # die erste Stufe ist die Referenz\n\nm1 <- lm(preis ~ wandflaeche, data = kisten)\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\nsummary(m2)\n\n# Karton als Referenz\nkisten$typ <- relevel(kisten$typ, ref = \"Karton\")\ncoef(lm(preis ~ wandflaeche + typ, data = kisten))"
+    },
+    {
+      "title": "4. Adjustiertes R²",
+      "body": "R² steigt mit jeder zusätzlichen Variable, auch wenn sie nur Zufall erklärt. Für den **Vergleich von Modellen mit unterschiedlich vielen Prädiktoren** nimmt man deshalb das adjustierte R²:\n\nR²adj = 1 − (1 − R²) · (n − 1) / (n − k − 1)\n\n- n: Anzahl Beobachtungen\n- k: Anzahl erklärende Variablen (Dummies einzeln gezählt, ohne Achsenabschnitt)\n\nJeder neue Koeffizient kostet einen Freiheitsgrad. Das adjustierte R² steigt nur, wenn die neue Variable genug zusätzliche Erklärungskraft bringt, um diesen Verlust auszugleichen. **Das Modell mit dem höheren R²adj ist besser.**\n\nIm `summary()` steht es neben `Multiple R-squared` als `Adjusted R-squared`, einzeln mit `summary(fit)$adj.r.squared`.",
+      "code": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\ns <- summary(m2)\ns$r.squared\ns$adj.r.squared\n\n# Von Hand: n = 60, k = 3 (wandflaeche, typKarton, typMetall)\nn <- nrow(kisten); k <- 3\n1 - (1 - s$r.squared) * (n - 1) / (n - k - 1)"
+    },
+    {
+      "title": "5. Modellvergleich: R²adj, AIC und F-Test",
+      "body": "Drei Werkzeuge, um zwei Modelle zu vergleichen:\n\n| Kriterium | Funktion | Besser ist … |\n|---|---|---|\n| Adjustiertes R² | `summary(fit)$adj.r.squared` | höher |\n| AIC | `AIC(fit1, fit2)` | **tiefer** |\n| F-Test (verschachtelte Modelle) | `anova(fit_klein, fit_gross)` | p ≤ α: das grössere Modell ist signifikant besser |\n\n**AIC** (Akaike-Informationskriterium) bewertet, wie gut ein Modell passt, und bestraft jeden zusätzlichen Parameter. Der Wert selbst sagt nichts, nur der Vergleich zwischen Modellen auf **denselben Daten** mit **derselben Zielvariable**.\n\n**anova()** funktioniert nur, wenn das kleine Modell im grossen enthalten ist (z.B. `preis ~ wandflaeche` in `preis ~ wandflaeche + typ`). Es testet H₀: «die zusätzlichen Variablen bringen nichts». Für einen Faktor mit mehreren Stufen ist das der richtige Test für die ganze Variable, nicht die einzelnen Dummy-p-Werte.\n\n**Variablenselektion:** Ist eine Variable nicht signifikant, entfernt man sie und rechnet das Modell neu. Danach mit R²adj und AIC prüfen, ob das reduzierte Modell gleich gut oder besser ist. Immer nur eine Variable aufs Mal entfernen.",
+      "code": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nm1 <- lm(preis ~ wandflaeche, data = kisten)\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\n\nsummary(m1)$adj.r.squared\nsummary(m2)$adj.r.squared\nAIC(m1, m2)\nanova(m1, m2)"
+    },
+    {
+      "title": "6. Interaktionen",
+      "body": "Bei `y ~ x1 + x2` hat x1 in jeder Gruppe dieselbe Steigung, nur der Achsenabschnitt verschiebt sich (parallele Geraden). Ist der Effekt von x1 **je nach x2 verschieden**, braucht es eine **Interaktion**.\n\n- `y ~ x1 * x2` ist die Kurzform für `y ~ x1 + x2 + x1:x2`\n- `x1:x2` ist der Interaktionsterm allein\n\n**Beispiel mtcars** (in R eingebaut): Verbrauch `mpg` (Meilen pro Gallone), Gewicht `wt` (1000 Pfund), Getriebe `am` (0 = Automat, 1 = Schaltgetriebe).\n\nIm Output von `lm(mpg ~ wt * factor(am), data = mtcars)`:\n\n- `wt = −3.79`: Steigung bei der Referenz (Automat)\n- `factor(am)1 = 14.88`: Unterschied im Achsenabschnitt für Schaltgetriebe\n- `wt:factor(am)1 = −5.30`: Bei Schaltgetrieben ist die Steigung um 5.30 steiler, also −3.79 − 5.30 = −9.08 mpg pro 1000 Pfund\n\nIst der Interaktionsterm signifikant, sind die Geraden nicht parallel. Ist er es nicht, nimmt man das einfachere Modell ohne Interaktion.",
+      "code": "fit <- lm(mpg ~ wt * factor(am), data = mtcars)\nsummary(fit)\n\nplot(mpg ~ wt, data = mtcars, pch = 19,\n     col = ifelse(mtcars$am == 1, \"tomato\", \"steelblue\"),\n     main = \"Blau: Automat, rot: Schaltgetriebe\")\nb <- coef(fit)\nabline(b[1], b[2], col = \"steelblue\", lwd = 2)\nabline(b[1] + b[3], b[2] + b[4], col = \"tomato\", lwd = 2)"
+    },
+    {
+      "title": "7. Polynomiale Modelle und Transformationen",
+      "body": "Ist der Zusammenhang gekrümmt, hilft oft ein **quadratischer Term**: y = β₀ + β₁·x + β₂·x² + ε. In R muss das Quadrat in `I()` stehen: `lm(y ~ x + I(x^2))`. Ohne `I()` versteht R `^` als Formel-Operator.\n\n- H₀: β₂ = 0 heisst: der quadratische Term verbessert das Modell **nicht**.\n- Den **linearen Term behält man aus theoretischen Gründen immer**, auch wenn er nicht signifikant ist.\n\n**Transformationen** (nach Tukey, «First-aid transformations»): `log()` für Beträge und Preise, `sqrt()` für Anzahlen, `asin(sqrt())` für Anteile. Sie können Krümmungen gerade ziehen und eine Trichterform in den Residuen beheben.\n\n- `lm(log(y) ~ x)`: Ein Koeffizient von 0.05 heisst ungefähr: pro Einheit x steigt y um **5 %**.\n- `lm(log(y) ~ log(x))`: Der Koeffizient ist eine Elastizität. Steigt x um 1 %, steigt y um β₁ %.\n\nAchtung: Modelle mit `y` und `log(y)` als Zielgrösse kann man **nicht** mit R² oder AIC vergleichen, weil die Zielgrösse eine andere ist.",
+      "code": "m_lin  <- lm(mpg ~ hp, data = mtcars)\nm_quad <- lm(mpg ~ hp + I(hp^2), data = mtcars)\nsummary(m_quad)$coefficients\nAIC(m_lin, m_quad)\n\nplot(mpg ~ hp, data = mtcars, pch = 19)\nabline(m_lin, col = \"steelblue\", lwd = 2)\nx <- seq(50, 340, length.out = 100)\nlines(x, predict(m_quad, data.frame(hp = x)), col = \"tomato\", lwd = 2)"
+    },
+    {
+      "title": "8. Multikollinearität und VIF",
+      "body": "Hängen zwei Prädiktoren stark zusammen (zum Beispiel weil TV- und Print-Budget oft gleichzeitig erhöht werden), spricht man von **Multikollinearität**. Das Modell kann die Effekte dann schlecht auseinanderhalten: Die Standardfehler werden gross, Koeffizienten werden unsicher oder kippen das Vorzeichen, und eine Variable ist im vollen Modell nicht signifikant, obwohl sie allein stark mit y zusammenhängt.\n\nDer **Varianzinflationsfaktor** misst das pro Prädiktor. Man erklärt xⱼ mit allen anderen Prädiktoren und nimmt dessen Rⱼ²:\n\nVIFⱼ = 1 / (1 − Rⱼ²)\n\n- VIF = 1: kein Zusammenhang mit den anderen Prädiktoren\n- VIF über **5** (strenger) oder über **10**: problematische Multikollinearität\n\nIm Kurs rechnet man mit `DescTools::VIF(fit)`. DescTools läuft im Browser nicht, deshalb ist hier eine gleichwertige Funktion `VIF(fit)` geladen. Man kann den VIF aber auch von Hand mit `lm()` berechnen, wie im Beispiel.\n\nAbhilfe: eine der stark korrelierten Variablen weglassen oder sie zu einer zusammenfassen.",
+      "code": "m_voll <- lm(umsatz ~ tv + radio + print, data = werbemix)\ncor(werbemix)\n\n# VIF für tv von Hand\nr2_tv <- summary(lm(tv ~ radio + print, data = werbemix))$r.squared\n1 / (1 - r2_tv)\n\n# Alle auf einmal (wie DescTools::VIF)\nVIF(m_voll)\n\n# Deutlicheres Beispiel: Hubraum, PS, Gewicht und Zylinder hängen stark zusammen\nVIF(lm(mpg ~ disp + hp + wt + cyl, data = mtcars))"
+    },
+    {
+      "title": "9. Modellvoraussetzungen prüfen",
+      "body": "Bei mehreren Prädiktoren kann man die Punktwolke nicht mehr zeichnen. Umso wichtiger sind die beiden Residuen-Plots aus Block 6:\n\n- **Tukey-Anscombe-Plot** (Residuen gegen angepasste Werte): Die Punkte sollen zufällig um die Nulllinie streuen. Eine **Krümmung** zeigt einen fehlenden Term (quadratisch, Transformation). Ein **Trichter** zeigt ungleiche Streuung (Heteroskedastizität), oft hilft `log(y)`.\n- **Normal-QQ-Plot**: Die Punkte sollen ungefähr auf der Linie liegen. Abweichungen an den Enden (Ausreisser) besonders beachten.\n\nKurz: Linearität und gleiche Streuung im Tukey-Anscombe-Plot, Normalverteilung der Residuen im QQ-Plot.",
+      "code": "m_red <- lm(umsatz ~ tv + radio, data = werbemix)\npar(mfrow = c(1, 2))\nplot(fitted(m_red), residuals(m_red), pch = 19,\n     xlab = \"Fitted\", ylab = \"Residuals\", main = \"Tukey-Anscombe\")\nabline(h = 0, col = \"tomato\", lty = 2)\nqqnorm(residuals(m_red))\nqqline(residuals(m_red), col = \"tomato\")\npar(mfrow = c(1, 1))"
+    },
+    {
+      "title": "10. Vorgehen an der Prüfung",
+      "body": "Eine Regressionsaufgabe läuft fast immer gleich ab:\n\n- Daten einlesen und mit `str()` prüfen. Kategoriale Variablen mit `factor()` umwandeln.\n- Volles Modell mit `lm()` rechnen und `summary()` lesen.\n- Koeffizienten sachlogisch interpretieren: «Pro zusätzlicher Einheit x … steigt/sinkt y um …, bei sonst gleichen Werten.» Bei Dummies: «… im Vergleich zur Referenzkategorie».\n- Nicht signifikante Variablen einzeln entfernen, neues Modell rechnen.\n- Modelle mit R²adj (höher besser) und AIC (tiefer besser) vergleichen, bei verschachtelten Modellen auch `anova()`.\n- VIF prüfen, wenn sich Prädiktoren ähneln.\n- Residuen-Plots anschauen.\n- Eine Empfehlung in 2 bis 3 Sätzen formulieren, in der Sprache der Fragestellung (z.B. für den CEO).\n\nDie Datensätze `kisten` und `werbemix` sind in dieser App **nachgebaut**: gleiche Spalten wie im Kurs, aber künstliche Werte. Der Code funktioniert in RStudio mit den echten Dateien genau gleich, die Zahlen sind dort anders. `read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")` liefert hier die nachgebaute Version."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "b7-code-werbemix-voll",
+      "type": "code",
+      "title": "Werbemix: volles Modell",
+      "prompt": "Rechne das Modell mit `tv`, `radio` und `print` als Prädiktoren für `umsatz` (Datensatz `werbemix`). Gib die Koeffizienten mit `coef()` aus.",
+      "starter": "",
+      "solution": "m_voll <- lm(umsatz ~ tv + radio + print, data = werbemix)\ncoef(m_voll)",
+      "hint": "lm(umsatz ~ tv + radio + print, data = werbemix), dann coef() davon."
+    },
+    {
+      "id": "b7-code-predict",
+      "type": "code",
+      "title": "Vorhersage mit mehreren Prädiktoren",
+      "prompt": "Wie viel Umsatz sagt das volle Werbemix-Modell voraus bei 200 (TV), 30 (Radio) und 40 (Print), alles in 1000 CHF?",
+      "starter": "m_voll <- lm(umsatz ~ tv + radio + print, data = werbemix)\n",
+      "solution": "m_voll <- lm(umsatz ~ tv + radio + print, data = werbemix)\npredict(m_voll, newdata = data.frame(tv = 200, radio = 30, print = 40))",
+      "hint": "predict(m_voll, newdata = data.frame(tv = ..., radio = ..., print = ...)). Alle drei Prädiktoren müssen im data.frame stehen."
+    },
+    {
+      "id": "b7-code-kisten-einfach",
+      "type": "code",
+      "title": "Kisten: einfaches Modell",
+      "prompt": "Rechne das einfache Modell mit `wandflaeche` als einzigem Prädiktor für `preis` (Datensatz `kisten`). Gib den Koeffizienten der Wandfläche aus: Was kostet ein zusätzlicher m²?",
+      "starter": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\n",
+      "solution": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nm1 <- lm(preis ~ wandflaeche, data = kisten)\ncoef(m1)[\"wandflaeche\"]",
+      "hint": "coef(m1)[\"wandflaeche\"] oder coef(m1)[2]."
+    },
+    {
+      "id": "b7-code-kisten-typ",
+      "type": "code",
+      "title": "Kisten: kategorialer Prädiktor",
+      "prompt": "Wandle `typ` in einen Faktor um und erweitere das Modell um den Kistentyp: `preis ~ wandflaeche + typ`. Gib die Koeffizienten aus.",
+      "starter": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\n",
+      "solution": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nkisten$typ <- factor(kisten$typ)\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\ncoef(m2)",
+      "hint": "kisten$typ <- factor(kisten$typ), dann lm(preis ~ wandflaeche + typ, data = kisten)."
+    },
+    {
+      "id": "b7-code-relevel",
+      "type": "code",
+      "title": "Andere Referenzkategorie",
+      "prompt": "Im Kisten-Modell ist Holz die Referenz. Mach **Metall** zur Referenzkategorie und gib die Koeffizienten von `preis ~ wandflaeche + typ` aus.",
+      "starter": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\n",
+      "solution": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nkisten$typ <- relevel(factor(kisten$typ), ref = \"Metall\")\ncoef(lm(preis ~ wandflaeche + typ, data = kisten))",
+      "hint": "relevel(factor(kisten$typ), ref = \"Metall\") und das Ergebnis wieder in kisten$typ speichern."
+    },
+    {
+      "id": "b7-code-adjr2",
+      "type": "code",
+      "title": "Adjustiertes R² auslesen",
+      "prompt": "Gib das adjustierte R² des Kisten-Modells `preis ~ wandflaeche + typ` aus.",
+      "starter": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\n",
+      "solution": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\nsummary(m2)$adj.r.squared",
+      "hint": "summary(fit)$adj.r.squared"
+    },
+    {
+      "id": "b7-code-adjr2-hand",
+      "type": "code",
+      "title": "Adjustiertes R² von Hand",
+      "prompt": "Im vollen Werbemix-Modell ist R² = `r2` (siehe Starter), n = 50, k = 3. Berechne das adjustierte R² mit der Formel 1 − (1 − R²) · (n − 1) / (n − k − 1).",
+      "starter": "r2 <- summary(lm(umsatz ~ tv + radio + print, data = werbemix))$r.squared\nn <- 50; k <- 3\n",
+      "solution": "r2 <- summary(lm(umsatz ~ tv + radio + print, data = werbemix))$r.squared\nn <- 50; k <- 3\n1 - (1 - r2) * (n - 1) / (n - k - 1)",
+      "hint": "1 - (1 - r2) * (n - 1) / (n - k - 1)"
+    },
+    {
+      "id": "b7-code-aic",
+      "type": "code",
+      "title": "AIC vergleichen",
+      "prompt": "Vergleiche das volle Werbemix-Modell (`tv + radio + print`) mit dem reduzierten Modell ohne `print` mit `AIC()`. Gib die AIC-Tabelle beider Modelle aus.",
+      "starter": "",
+      "solution": "m_voll <- lm(umsatz ~ tv + radio + print, data = werbemix)\nm_red <- lm(umsatz ~ tv + radio, data = werbemix)\nAIC(m_voll, m_red)",
+      "hint": "AIC(m_voll, m_red) mit beiden Modellen als Argumente.",
+      "check": ".res$AIC"
+    },
+    {
+      "id": "b7-code-anova",
+      "type": "code",
+      "title": "F-Test für den Kistentyp",
+      "prompt": "Ist der Kistentyp notwendig? Vergleiche `m1` (nur Wandfläche) und `m2` (mit Typ) mit `anova()` und gib nur den p-Wert des F-Tests aus.",
+      "starter": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nm1 <- lm(preis ~ wandflaeche, data = kisten)\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\n",
+      "solution": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nm1 <- lm(preis ~ wandflaeche, data = kisten)\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\nanova(m1, m2)$\"Pr(>F)\"[2]",
+      "hint": "anova(m1, m2) zeigt eine Tabelle. Der p-Wert steht in der Spalte Pr(>F), zweite Zeile: anova(m1, m2)$\"Pr(>F)\"[2]."
+    },
+    {
+      "id": "b7-code-confint",
+      "type": "code",
+      "title": "Konfidenzintervalle 99 %",
+      "prompt": "Berechne 99%-Konfidenzintervalle für die Koeffizienten des reduzierten Werbemix-Modells `umsatz ~ tv + radio`.",
+      "starter": "",
+      "solution": "m_red <- lm(umsatz ~ tv + radio, data = werbemix)\nconfint(m_red, level = 0.99)",
+      "hint": "confint(fit, level = 0.99)"
+    },
+    {
+      "id": "b7-code-interaktion",
+      "type": "code",
+      "title": "Interaktion rechnen",
+      "prompt": "Rechne mit `mtcars` das Modell für `mpg` mit `wt`, dem Getriebe `am` als Faktor und ihrer Interaktion. Gib die Koeffizienten aus.",
+      "starter": "",
+      "solution": "fit <- lm(mpg ~ wt * factor(am), data = mtcars)\ncoef(fit)",
+      "hint": "Der Stern macht Haupteffekte plus Interaktion: lm(mpg ~ wt * factor(am), data = mtcars)."
+    },
+    {
+      "id": "b7-code-quadratisch",
+      "type": "code",
+      "title": "Quadratischer Term",
+      "prompt": "Der eingebaute Datensatz `cars` enthält Geschwindigkeit (`speed`) und Bremsweg (`dist`). Rechne das quadratische Modell `dist ~ speed + speed²` und gib die Koeffizienten aus.",
+      "starter": "",
+      "solution": "fit <- lm(dist ~ speed + I(speed^2), data = cars)\ncoef(fit)",
+      "hint": "Das Quadrat muss in I() stehen: I(speed^2)."
+    },
+    {
+      "id": "b7-code-log",
+      "type": "code",
+      "title": "Log-Transformation",
+      "prompt": "Im eingebauten Datensatz `trees` steht das Holzvolumen (`Volume`) und der Stammumfang (`Girth`). Rechne das Modell log(Volume) erklärt durch log(Girth) und gib das adjustierte R² aus.",
+      "starter": "",
+      "solution": "fit <- lm(log(Volume) ~ log(Girth), data = trees)\nsummary(fit)$adj.r.squared",
+      "hint": "Transformationen schreibt man direkt in die Formel: lm(log(Volume) ~ log(Girth), data = trees)."
+    },
+    {
+      "id": "b7-code-vif-hand",
+      "type": "code",
+      "title": "VIF von Hand",
+      "prompt": "Berechne den VIF von `print` im vollen Werbemix-Modell von Hand: Erkläre `print` mit `tv` und `radio`, nimm dessen R² und rechne 1 / (1 − R²).",
+      "starter": "",
+      "solution": "r2 <- summary(lm(print ~ tv + radio, data = werbemix))$r.squared\n1 / (1 - r2)",
+      "hint": "summary(lm(print ~ tv + radio, data = werbemix))$r.squared gibt Rⱼ²."
+    },
+    {
+      "id": "b7-code-vif",
+      "type": "code",
+      "title": "VIF mit Funktion",
+      "prompt": "Berechne die VIF-Werte aller Prädiktoren im Modell `mpg ~ disp + hp + wt + cyl` (Datensatz `mtcars`).",
+      "starter": "",
+      "solution": "VIF(lm(mpg ~ disp + hp + wt + cyl, data = mtcars))",
+      "hint": "VIF(fit). Im Kurs mit DescTools::VIF(fit), hier ist VIF() direkt geladen."
+    },
+    {
+      "id": "b7-out-dummy",
+      "type": "output",
+      "title": "Output lesen: Dummy-Koeffizient",
+      "code": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nkisten$typ <- factor(kisten$typ)\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\nsummary(m2)",
+      "prompt": "Was bedeutet der Koeffizient −5.4670 bei `typKarton`?",
+      "options": [
+        "Eine Kartonkiste kostet im Mittel 5.47 CHF.",
+        "Eine Kartonkiste kostet bei gleicher Wandfläche im Mittel 5.47 CHF weniger als eine Holzkiste.",
+        "Pro m² Wandfläche ist Karton 5.47 CHF billiger.",
+        "Eine Kartonkiste kostet 5.47 CHF weniger als der Durchschnitt aller Kisten."
+      ],
+      "answer": 1,
+      "explanation": "Dummy-Koeffizienten sind Unterschiede zur Referenzkategorie (hier Holz, alphabetisch zuerst), bei gleicher Wandfläche. Die Steigung pro m² ist für alle Typen dieselbe (10.19), weil das Modell keine Interaktion enthält.",
+      "output": "\nCall:\nlm(formula = preis ~ wandflaeche + typ, data = kisten)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-9.5127 -3.4392  0.7165  3.1135 10.5172 \n\nCoefficients:\n            Estimate Std. Error t value Pr(>|t|)    \n(Intercept)   9.3603     2.0885   4.482 3.70e-05 ***\nwandflaeche  10.1928     0.4953  20.577  < 2e-16 ***\ntypKarton    -5.4670     1.6354  -3.343  0.00148 ** \ntypMetall    14.2707     1.7381   8.210 3.49e-11 ***\n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 4.934 on 56 degrees of freedom\nMultiple R-squared:  0.9067,\tAdjusted R-squared:  0.9017 \nF-statistic: 181.3 on 3 and 56 DF,  p-value: < 2.2e-16\n"
+    },
+    {
+      "id": "b7-out-referenz",
+      "type": "output",
+      "title": "Output lesen: Referenzkategorie",
+      "code": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nkisten$typ <- factor(kisten$typ)\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\nsummary(m2)",
+      "prompt": "Welcher Kistentyp ist die Referenzkategorie?",
+      "options": [
+        "Holz",
+        "Karton",
+        "Metall",
+        "Es gibt keine, alle drei Typen haben einen Koeffizienten."
+      ],
+      "answer": 0,
+      "explanation": "Im Output erscheinen nur `typKarton` und `typMetall`. Die fehlende Stufe, Holz, ist die Referenz. Ihr Effekt steckt im Achsenabschnitt.",
+      "output": "\nCall:\nlm(formula = preis ~ wandflaeche + typ, data = kisten)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-9.5127 -3.4392  0.7165  3.1135 10.5172 \n\nCoefficients:\n            Estimate Std. Error t value Pr(>|t|)    \n(Intercept)   9.3603     2.0885   4.482 3.70e-05 ***\nwandflaeche  10.1928     0.4953  20.577  < 2e-16 ***\ntypKarton    -5.4670     1.6354  -3.343  0.00148 ** \ntypMetall    14.2707     1.7381   8.210 3.49e-11 ***\n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 4.934 on 56 degrees of freedom\nMultiple R-squared:  0.9067,\tAdjusted R-squared:  0.9017 \nF-statistic: 181.3 on 3 and 56 DF,  p-value: < 2.2e-16\n"
+    },
+    {
+      "id": "b7-out-pred-hand",
+      "type": "output",
+      "title": "Output lesen: Preis schätzen",
+      "code": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nkisten$typ <- factor(kisten$typ)\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\nsummary(m2)",
+      "prompt": "Was schätzt das Modell für eine Metallkiste mit 3 m² Wandfläche (gerundet)?",
+      "options": [
+        "9.36 + 10.19 · 3 = 39.94 CHF",
+        "9.36 + 10.19 · 3 + 14.27 = 54.21 CHF",
+        "14.27 + 10.19 · 3 = 44.85 CHF",
+        "9.36 + 10.19 · 3 − 5.47 + 14.27 = 48.74 CHF"
+      ],
+      "answer": 1,
+      "explanation": "Achsenabschnitt + Steigung · Wandfläche + der Dummy-Koeffizient der eigenen Kategorie. Pro Kiste kommt höchstens ein Dummy dazu, für Holz keiner.",
+      "output": "\nCall:\nlm(formula = preis ~ wandflaeche + typ, data = kisten)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-9.5127 -3.4392  0.7165  3.1135 10.5172 \n\nCoefficients:\n            Estimate Std. Error t value Pr(>|t|)    \n(Intercept)   9.3603     2.0885   4.482 3.70e-05 ***\nwandflaeche  10.1928     0.4953  20.577  < 2e-16 ***\ntypKarton    -5.4670     1.6354  -3.343  0.00148 ** \ntypMetall    14.2707     1.7381   8.210 3.49e-11 ***\n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 4.934 on 56 degrees of freedom\nMultiple R-squared:  0.9067,\tAdjusted R-squared:  0.9017 \nF-statistic: 181.3 on 3 and 56 DF,  p-value: < 2.2e-16\n"
+    },
+    {
+      "id": "b7-out-signifikanz",
+      "type": "output",
+      "title": "Output lesen: Welche Variable entfernen?",
+      "code": "m_voll <- lm(umsatz ~ tv + radio + print, data = werbemix)\nsummary(m_voll)",
+      "prompt": "Welche Variable ist auf dem 5%-Niveau nicht signifikant und ein Kandidat zum Entfernen?",
+      "options": [
+        "tv",
+        "radio",
+        "print",
+        "Der Achsenabschnitt"
+      ],
+      "answer": 2,
+      "explanation": "Bei `print` ist der p-Wert deutlich über 0.05. Die Variable trägt zusätzlich zu TV und Radio nichts Signifikantes bei. Den Achsenabschnitt entfernt man nicht.",
+      "output": "\nCall:\nlm(formula = umsatz ~ tv + radio + print, data = werbemix)\n\nResiduals:\n     Min       1Q   Median       3Q      Max \n-3.01091 -1.27707 -0.02927  0.93709  3.06232 \n\nCoefficients:\n            Estimate Std. Error t value Pr(>|t|)    \n(Intercept) 2.276142   0.671681   3.389  0.00145 ** \ntv          0.045641   0.004266  10.698 4.56e-14 ***\nradio       0.201018   0.014905  13.487  < 2e-16 ***\nprint       0.006669   0.018041   0.370  0.71334    \n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 1.567 on 46 degrees of freedom\nMultiple R-squared:  0.907,\tAdjusted R-squared:  0.901 \nF-statistic: 149.6 on 3 and 46 DF,  p-value: < 2.2e-16\n"
+    },
+    {
+      "id": "b7-out-r2adj",
+      "type": "output",
+      "title": "Output lesen: Gütemass für den Vergleich",
+      "code": "m_voll <- lm(umsatz ~ tv + radio + print, data = werbemix)\nsummary(m_voll)",
+      "prompt": "Du willst dieses Modell mit einem Modell ohne `print` vergleichen. Welche Zahl nimmst du?",
+      "options": [
+        "Multiple R-squared",
+        "Adjusted R-squared",
+        "Residual standard error",
+        "F-statistic"
+      ],
+      "answer": 1,
+      "explanation": "Das adjustierte R² ist um die Anzahl Prädiktoren korrigiert. Das normale R² wäre beim grösseren Modell immer mindestens gleich hoch und deshalb kein fairer Vergleich.",
+      "output": "\nCall:\nlm(formula = umsatz ~ tv + radio + print, data = werbemix)\n\nResiduals:\n     Min       1Q   Median       3Q      Max \n-3.01091 -1.27707 -0.02927  0.93709  3.06232 \n\nCoefficients:\n            Estimate Std. Error t value Pr(>|t|)    \n(Intercept) 2.276142   0.671681   3.389  0.00145 ** \ntv          0.045641   0.004266  10.698 4.56e-14 ***\nradio       0.201018   0.014905  13.487  < 2e-16 ***\nprint       0.006669   0.018041   0.370  0.71334    \n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 1.567 on 46 degrees of freedom\nMultiple R-squared:  0.907,\tAdjusted R-squared:  0.901 \nF-statistic: 149.6 on 3 and 46 DF,  p-value: < 2.2e-16\n"
+    },
+    {
+      "id": "b7-out-aic",
+      "type": "output",
+      "title": "Output lesen: AIC",
+      "code": "m_voll <- lm(umsatz ~ tv + radio + print, data = werbemix)\nm_red <- lm(umsatz ~ tv + radio, data = werbemix)\nAIC(m_voll, m_red)",
+      "prompt": "Welches Modell ist laut AIC besser?",
+      "options": [
+        "m_voll, weil es mehr Freiheitsgrade (df) hat",
+        "m_voll, weil sein AIC höher ist",
+        "m_red, weil sein AIC tiefer ist",
+        "Beide gleich, der Unterschied ist kleiner als 1"
+      ],
+      "answer": 2,
+      "explanation": "Beim AIC ist **tiefer besser**. m_red hat den tieferen Wert, obwohl es einen Parameter weniger hat. Die Spalte df zählt die geschätzten Parameter inklusive σ.",
+      "output": "       df      AIC\nm_voll  5 192.6589\nm_red   4 190.8072"
+    },
+    {
+      "id": "b7-out-anova",
+      "type": "output",
+      "title": "Output lesen: F-Test",
+      "code": "kisten <- read_xlsx(\"http://www.signorell.net/buch/kisten.xlsx\")\nm1 <- lm(preis ~ wandflaeche, data = kisten)\nm2 <- lm(preis ~ wandflaeche + typ, data = kisten)\nanova(m1, m2)",
+      "prompt": "Was folgt aus diesem Output?",
+      "options": [
+        "Der Kistentyp verbessert das Modell signifikant, er gehört ins Modell.",
+        "Das einfache Modell m1 ist signifikant besser.",
+        "Die Wandfläche ist nicht signifikant.",
+        "Man kann nichts sagen, weil die Modelle verschieden viele Variablen haben."
+      ],
+      "answer": 0,
+      "explanation": "Der F-Test vergleicht verschachtelte Modelle. H₀: die zusätzlichen Variablen (die zwei Typ-Dummies) bringen nichts. Mit p < 2.2e-16 wird H₀ verworfen: m2 ist besser. Die Residuenquadratsumme (RSS) sinkt von 5715 auf 1364.",
+      "output": "Analysis of Variance Table\n\nModel 1: preis ~ wandflaeche\nModel 2: preis ~ wandflaeche + typ\n  Res.Df    RSS Df Sum of Sq      F    Pr(>F)    \n1     58 5714.9                                  \n2     56 1363.5  2    4351.4 89.358 < 2.2e-16 ***\n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1"
+    },
+    {
+      "id": "b7-out-interaktion",
+      "type": "output",
+      "title": "Output lesen: Interaktion",
+      "code": "summary(lm(mpg ~ wt * factor(am), data = mtcars))",
+      "prompt": "Wie gross ist die Steigung von `wt` bei Autos mit Schaltgetriebe (am = 1)?",
+      "options": [
+        "−3.79",
+        "−5.30",
+        "−9.08",
+        "14.88"
+      ],
+      "answer": 2,
+      "explanation": "Die Steigung für die Referenz (Automat) ist −3.79. Der Interaktionsterm `wt:factor(am)1 = −5.30` sagt, um wie viel sie bei Schaltgetrieben anders ist: −3.79 − 5.30 = −9.08 mpg pro 1000 Pfund.",
+      "output": "\nCall:\nlm(formula = mpg ~ wt * factor(am), data = mtcars)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-3.6004 -1.5446 -0.5325  0.9012  6.0909 \n\nCoefficients:\n               Estimate Std. Error t value Pr(>|t|)    \n(Intercept)     31.4161     3.0201  10.402 4.00e-11 ***\nwt              -3.7859     0.7856  -4.819 4.55e-05 ***\nfactor(am)1     14.8784     4.2640   3.489  0.00162 ** \nwt:factor(am)1  -5.2984     1.4447  -3.667  0.00102 ** \n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 2.591 on 28 degrees of freedom\nMultiple R-squared:  0.833,\tAdjusted R-squared:  0.8151 \nF-statistic: 46.57 on 3 and 28 DF,  p-value: 5.209e-11\n"
+    },
+    {
+      "id": "b7-out-vif",
+      "type": "output",
+      "title": "Output lesen: VIF",
+      "code": "VIF(lm(mpg ~ disp + hp + wt + cyl, data = mtcars))",
+      "prompt": "Welche Aussage passt zu diesen VIF-Werten?",
+      "options": [
+        "Keine Multikollinearität, alle Werte sind über 1.",
+        "disp hat einen VIF über 10: Der Hubraum wird fast ganz durch die anderen Prädiktoren erklärt.",
+        "hp sollte entfernt werden, weil sein VIF am kleinsten ist.",
+        "Der VIF zeigt, dass disp keinen Einfluss auf mpg hat."
+      ],
+      "answer": 1,
+      "explanation": "Ein VIF über 10 (streng: über 5) deutet auf starke Multikollinearität. Hubraum, Zylinder, PS und Gewicht hängen stark zusammen. Der VIF sagt nichts über den Zusammenhang mit y, nur über den mit den anderen Prädiktoren.",
+      "output": "     disp        hp        wt       cyl \n10.373286  3.405983  4.848016  6.737707 "
+    },
+    {
+      "id": "b7-out-quadratisch",
+      "type": "output",
+      "title": "Output lesen: Quadratischer Term",
+      "code": "summary(lm(dist ~ speed + I(speed^2), data = cars))",
+      "prompt": "Bringt der quadratische Term bei diesen Daten eine signifikante Verbesserung (α = 5 %)?",
+      "options": [
+        "Ja, weil R² = 0.667 hoch ist.",
+        "Nein, der p-Wert von I(speed^2) ist 0.136 > 0.05.",
+        "Nein, darum muss man auch speed entfernen, sein p-Wert ist 0.656.",
+        "Ja, weil der Koeffizient positiv ist."
+      ],
+      "answer": 1,
+      "explanation": "H₀: β₂ = 0 wird nicht verworfen, der quadratische Term bringt hier nichts. Den linearen Term `speed` würde man trotzdem nie entfernen: Er bleibt aus theoretischen Gründen im Modell, und im einfachen Modell `dist ~ speed` ist er hoch signifikant.",
+      "output": "\nCall:\nlm(formula = dist ~ speed + I(speed^2), data = cars)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-28.720  -9.184  -3.188   4.628  45.152 \n\nCoefficients:\n            Estimate Std. Error t value Pr(>|t|)\n(Intercept)  2.47014   14.81716   0.167    0.868\nspeed        0.91329    2.03422   0.449    0.656\nI(speed^2)   0.09996    0.06597   1.515    0.136\n\nResidual standard error: 15.18 on 47 degrees of freedom\nMultiple R-squared:  0.6673,\tAdjusted R-squared:  0.6532 \nF-statistic: 47.14 on 2 and 47 DF,  p-value: 5.852e-12\n"
+    },
+    {
+      "id": "b7-mc-ceteris",
+      "type": "mc",
+      "title": "Koeffizient interpretieren",
+      "prompt": "Im Modell `umsatz ~ tv + radio` ist der Koeffizient von `tv` 0.045 (Umsatz in 1000 Stück, TV in 1000 CHF). Welche Interpretation ist korrekt?",
+      "options": [
+        "Pro 1000 CHF TV-Werbung steigt der Umsatz um 0.045 %.",
+        "Pro zusätzlichen 1000 CHF TV-Werbung steigt der Umsatz im Mittel um 45 Stück, bei gleichem Radio-Budget.",
+        "45 % des Umsatzes werden durch TV-Werbung erklärt.",
+        "Pro zusätzlichen 1000 CHF TV-Werbung steigt der Umsatz um 45 Stück, egal was mit dem Radio-Budget passiert."
+      ],
+      "answer": 1,
+      "explanation": "0.045 · 1000 Stück = 45 Stück pro 1000 CHF. Bei der multiplen Regression gilt die Aussage immer bei festgehaltenen anderen Prädiktoren (ceteris paribus)."
+    },
+    {
+      "id": "b7-mc-adjr2",
+      "type": "mc",
+      "title": "Warum adjustiertes R²?",
+      "prompt": "Warum vergleicht man Modelle mit unterschiedlich vielen Prädiktoren mit dem adjustierten R² und nicht mit R²?",
+      "options": [
+        "Weil R² bei jeder zusätzlichen Variable steigt oder gleich bleibt, auch wenn sie nichts erklärt.",
+        "Weil das adjustierte R² immer höher ist.",
+        "Weil R² nur für eine einzige Variable definiert ist.",
+        "Weil das adjustierte R² den p-Wert enthält."
+      ],
+      "answer": 0,
+      "explanation": "R² kann durch eine weitere Variable nie sinken. Das adjustierte R² bestraft jeden zusätzlichen Koeffizienten und steigt nur, wenn die Variable genug zusätzliche Erklärungskraft bringt."
+    },
+    {
+      "id": "b7-num-dummies",
+      "type": "numeric",
+      "title": "Anzahl Dummies",
+      "prompt": "Die Variable `cut` hat 5 Ausprägungen (Fair, Good, Very Good, Premium, Ideal). Wie viele Dummy-Koeffizienten erscheinen im `summary()` eines Modells mit `cut`?",
+      "answer": 4,
+      "tolerance": 0,
+      "explanation": "k − 1 = 4. Die Referenzkategorie (hier Fair) bekommt keinen eigenen Dummy, ihr Wert steckt im Achsenabschnitt."
+    },
+    {
+      "id": "b7-num-diamant",
+      "type": "numeric",
+      "title": "Diamantpreis von Hand",
+      "prompt": "Ein Modell ergibt price = 13003.4 + 7858.8 · carat − 151.2 · depth − 104.5 · table. Welchen Preis schätzt es für carat = 0.5, depth = 60 und table = 59? (eine Nachkommastelle)",
+      "answer": 1695.3,
+      "tolerance": 0.1,
+      "explanation": "13003.4 + 7858.8 · 0.5 − 151.2 · 60 − 104.5 · 59 = 13003.4 + 3929.4 − 9072 − 6165.5 = 1695.3."
+    },
+    {
+      "id": "b7-mc-negativ",
+      "type": "mc",
+      "title": "Negativer Dummy-Koeffizient",
+      "prompt": "Im Modell `preis ~ wandflaeche + typ` ist der Koeffizient von `typKarton` negativ. Was bedeutet das?",
+      "options": [
+        "Kartonkisten haben einen negativen Preis.",
+        "Bei Kartonkisten sinkt der Preis mit der Wandfläche.",
+        "Kartonkisten sind bei gleicher Wandfläche im Mittel billiger als Kisten der Referenzkategorie.",
+        "Der Typ Karton sollte aus dem Modell entfernt werden."
+      ],
+      "answer": 2,
+      "explanation": "Ein Dummy-Koeffizient verschiebt die Gerade nach oben oder unten, relativ zur Referenz. Die Steigung bleibt ohne Interaktion dieselbe."
+    },
+    {
+      "id": "b7-mc-aic",
+      "type": "mc",
+      "title": "AIC deuten",
+      "prompt": "Modell A hat AIC = 412.3, Modell B hat AIC = 398.7 (gleiche Daten, gleiche Zielvariable). Welches ist besser?",
+      "options": [
+        "A, weil der AIC höher ist",
+        "B, weil der AIC tiefer ist",
+        "Keine Aussage möglich ohne p-Wert",
+        "Beide gleich gut"
+      ],
+      "answer": 1,
+      "explanation": "Beim AIC gilt: tiefer ist besser. Er belohnt gute Anpassung und bestraft zusätzliche Parameter. Vergleichen darf man nur Modelle auf denselben Daten mit derselben Zielgrösse."
+    },
+    {
+      "id": "b7-mc-multikoll",
+      "type": "mc",
+      "title": "Signifikant allein, nicht im vollen Modell",
+      "prompt": "Allein erklärt `print` den Umsatz hoch signifikant. Im Modell `umsatz ~ tv + radio + print` ist `print` aber nicht signifikant. Was ist die plausibelste Erklärung?",
+      "options": [
+        "Der Test ist falsch gerechnet.",
+        "Print-Ausgaben werden oft zusammen mit TV-Ausgaben erhöht. Im vollen Modell erklärt TV schon, was Print allein zu erklären schien.",
+        "Print wirkt negativ auf den Umsatz.",
+        "Die Stichprobe ist zu klein für drei Variablen."
+      ],
+      "answer": 1,
+      "explanation": "Das ist typisch für Multikollinearität. `cor(werbemix)` zeigt eine hohe Korrelation zwischen tv und print. Prüfen kann man das mit der Korrelation und dem VIF."
+    },
+    {
+      "id": "b7-mc-vif",
+      "type": "mc",
+      "title": "VIF verstehen",
+      "prompt": "Ein Prädiktor hat VIF = 1. Was heisst das?",
+      "options": [
+        "Er hängt nicht mit den anderen Prädiktoren zusammen.",
+        "Er erklärt y perfekt.",
+        "Er ist nicht signifikant.",
+        "Er hängt perfekt mit den anderen Prädiktoren zusammen."
+      ],
+      "answer": 0,
+      "explanation": "VIF = 1 / (1 − Rⱼ²). VIF = 1 heisst Rⱼ² = 0: Die anderen Prädiktoren erklären ihn gar nicht. Je höher der VIF, desto stärker die Multikollinearität."
+    },
+    {
+      "id": "b7-mc-interaktion",
+      "type": "mc",
+      "title": "Wann eine Interaktion?",
+      "prompt": "Wann gehört ein Interaktionsterm `x1:x2` ins Modell?",
+      "options": [
+        "Wenn x1 und x2 stark korreliert sind.",
+        "Wenn der Effekt von x1 auf y davon abhängt, welchen Wert x2 hat.",
+        "Immer, wenn eine Variable kategorial ist.",
+        "Wenn das R² unter 0.5 liegt."
+      ],
+      "answer": 1,
+      "explanation": "Eine Interaktion erlaubt verschiedene Steigungen je nach Wert der anderen Variable (z.B. Getriebeart). Korrelation zwischen Prädiktoren ist Multikollinearität, das ist etwas anderes."
+    },
+    {
+      "id": "b7-mc-linear-behalten",
+      "type": "mc",
+      "title": "Linearen Term behalten?",
+      "prompt": "Im Modell `y ~ x + I(x^2)` ist der quadratische Term signifikant, der lineare Term `x` aber nicht. Was macht man?",
+      "options": [
+        "x entfernen, weil er nicht signifikant ist.",
+        "x im Modell lassen. Den linearen Term behält man aus theoretischen Gründen immer.",
+        "Beide Terme entfernen.",
+        "Den quadratischen Term entfernen."
+      ],
+      "answer": 1,
+      "explanation": "Ohne linearen Term wäre der Scheitelpunkt der Parabel fix bei x = 0. Deshalb bleibt x im Modell, auch wenn sein p-Wert gross ist."
+    },
+    {
+      "id": "b7-mc-trichter",
+      "type": "mc",
+      "title": "Tukey-Anscombe-Plot",
+      "prompt": "Im Tukey-Anscombe-Plot nimmt die Streuung der Residuen von links nach rechts stark zu (Trichterform). Was ist verletzt, und was hilft oft?",
+      "options": [
+        "Normalverteilung, mehr Daten sammeln",
+        "Gleiche Streuung (Homoskedastizität), die Zielgrösse transformieren, z.B. log(y)",
+        "Unabhängigkeit, eine Interaktion hinzufügen",
+        "Nichts, eine Trichterform ist normal"
+      ],
+      "answer": 1,
+      "explanation": "Ein Trichter heisst, dass die Varianz nicht konstant ist. Eine Log-Transformation der Zielgrösse stabilisiert die Streuung häufig. Eine Krümmung dagegen deutet auf einen fehlenden Term hin."
+    },
+    {
+      "id": "b7-mc-log",
+      "type": "mc",
+      "title": "Log-Modell interpretieren",
+      "prompt": "Im Modell `log(lohn) ~ erfahrung` ist der Koeffizient von `erfahrung` 0.03. Was bedeutet das ungefähr?",
+      "options": [
+        "Pro Jahr Erfahrung steigt der Lohn um 0.03 CHF.",
+        "Pro Jahr Erfahrung steigt der Lohn um etwa 3 %.",
+        "Pro Jahr Erfahrung steigt der Lohn um 30 %.",
+        "3 % der Lohnunterschiede werden durch Erfahrung erklärt."
+      ],
+      "answer": 1,
+      "explanation": "Bei log(y) wirkt ein kleiner Koeffizient β ungefähr als relative Änderung: exp(0.03) − 1 ≈ 3.05 %."
+    },
+    {
+      "id": "b7-mc-faktor",
+      "type": "mc",
+      "title": "Zahlencodes als Faktor",
+      "prompt": "In einem Datensatz ist die Region als 1, 2, 3, 4 gespeichert. Was passiert, wenn du `lm(umsatz ~ region)` ohne `factor()` rechnest?",
+      "options": [
+        "R erkennt automatisch, dass region kategorial ist.",
+        "R rechnet mit region wie mit einer Messgrösse: eine einzige Steigung, als wäre Region 4 «doppelt so viel» wie Region 2.",
+        "R gibt eine Fehlermeldung aus.",
+        "R erzeugt 4 Dummies."
+      ],
+      "answer": 1,
+      "explanation": "Nur Text-Variablen werden automatisch als Faktor behandelt. Zahlencodes muss man mit `factor(d$region)` umwandeln, sonst gibt es statt 3 Dummies nur eine einzige, sinnlose Steigung."
+    }
+  ]
+}

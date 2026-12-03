@@ -46,6 +46,6 @@
     "title": "Multiple lineare Regression",
     "date": "2027-01-05",
     "topics": ["Kategoriale Prädiktoren", "Interaktionen und Transformationen", "Adjustiertes R², AIC, VIF", "Modellvoraussetzungen", "Modellvergleich"],
-    "ready": false
+    "ready": true
   }
 ]
