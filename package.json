@@ -1,0 +1,13 @@
+{
+  "name": "rlearning",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "content": "node tools/content.mjs",
+    "test": "node tools/content.mjs --check"
+  },
+  "devDependencies": {
+    "webr": "0.6.1"
+  }
+}

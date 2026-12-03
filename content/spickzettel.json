@@ -1,0 +1,111 @@
+[
+  {
+    "block": 0,
+    "title": "Grundlagen",
+    "items": [
+      ["x <- c(3, 5, 8)", "Vektor erzeugen und speichern"],
+      ["d <- readxl::read_xlsx(\"datei.xlsx\")", "Excel-Datei einlesen (in RStudio)"],
+      ["str(d); head(d); summary(d)", "Datensatz anschauen"],
+      ["d$spalte", "Eine Spalte auswählen"],
+      ["d[d$alter > 30, ]", "Zeilen filtern"],
+      ["with(d, mean(preis))", "Spalten ohne d$ ansprechen"],
+      ["round(x, 3)", "Runden"],
+      ["?funktion", "Hilfe zu einer Funktion"]
+    ]
+  },
+  {
+    "block": 1,
+    "title": "Empirische Verteilungen",
+    "items": [
+      ["mean(x); median(x)", "Mittelwert, Median"],
+      ["quantile(x, c(0.25, 0.75))", "Quantile"],
+      ["sd(x); var(x); IQR(x); range(x)", "Streuungsmasse"],
+      ["DescTools::Desc(x)", "Alles auf einmal (nur RStudio)"],
+      ["Freq(x, breaks = seq(30, 100, 10))", "Klassierte Häufigkeitstabelle"],
+      ["hist(x); boxplot(x)", "Histogramm, Boxplot"],
+      ["plot(ecdf(x))", "Empirische Verteilungsfunktion"],
+      ["tapply(d$lohn, d$geschlecht, mean)", "Kennzahl pro Gruppe"],
+      ["aggregate(lohn ~ geschlecht, data = d, FUN = mean)", "Kennzahl pro Gruppe (Formel)"]
+    ]
+  },
+  {
+    "block": 2,
+    "title": "Bivariate Datenanalyse",
+    "items": [
+      ["tab <- table(d$a, d$b)", "Kreuztabelle"],
+      ["proportions(tab); proportions(tab, margin = 1)", "Relative, zeilenweise bedingte Häufigkeiten (margin = 2: spaltenweise)"],
+      ["addmargins(tab)", "Randsummen"],
+      ["CramerV(tab)", "Cramér's V (0 = kein, 1 = perfekter Zusammenhang)"],
+      ["DescTools::RelRisk(tab); DescTools::OddsRatio(tab)", "Relatives Risiko, Odds Ratio (nur RStudio)"],
+      ["cor(x, y)", "Korrelation nach Pearson"],
+      ["cor(x, y, method = \"spearman\")", "Rangkorrelation nach Spearman"],
+      ["plot(x, y); mosaicplot(tab); barplot(tab)", "Grafiken"]
+    ]
+  },
+  {
+    "block": 3,
+    "title": "Signifikanztests, Binomialtest",
+    "items": [
+      ["dbinom(k, n, p)", "P(X = k)"],
+      ["pbinom(k, n, p)", "P(X ≤ k)"],
+      ["1 - pbinom(k, n, p)", "P(X > k)"],
+      ["1 - pbinom(k - 1, n, p)", "P(X ≥ k)"],
+      ["qbinom(0.95, n, p)", "95%-Quantil: Grenze des Annahmebereichs (rechtsseitig, α = 5 %)"],
+      ["n * p; sqrt(n * p * (1 - p))", "Erwartungswert, Standardabweichung"],
+      ["binom.test(x, n, p, alternative = \"two.sided\")", "Binomialtest zweiseitig (\"less\" links, \"greater\" rechts)"],
+      ["erg$p.value; erg$conf.int; erg$estimate", "Teile des Testergebnisses"],
+      ["p ≤ α → H₀ verwerfen", "Testentscheid"]
+    ]
+  },
+  {
+    "block": 4,
+    "title": "t-Tests und Chi²-Tests",
+    "items": [
+      ["t.test(x, mu = 20, alternative = \"greater\")", "Einstichproben-t-Test"],
+      ["t.test(x = nachher, y = vorher, paired = TRUE)", "Gepaarter t-Test"],
+      ["t.test(wert ~ gruppe, data = d)", "Ungepaarter t-Test (Welch)"],
+      ["qt(0.975, df = n - 1)", "Kritischer t-Wert (zweiseitig, 5 %)"],
+      ["2 * pt(abs(t), df = n - 1, lower.tail = FALSE)", "p-Wert von Hand (zweiseitig)"],
+      ["chisq.test(x = beob, p = c(0.2, 0.3, 0.5))", "Chi²-Anpassungstest"],
+      ["chisq.test(tab)", "Chi²-Unabhängigkeitstest"],
+      ["chisq.test(tab)$expected", "Erwartete Häufigkeiten (alle ≥ 5?)"]
+    ]
+  },
+  {
+    "block": 5,
+    "title": "Konfidenzintervalle",
+    "items": [
+      ["MeanCI(x, conf.level = 0.95)", "KI für den Mittelwert"],
+      ["mean(x) + c(-1, 1) * qt(0.975, n - 1) * sd(x) / sqrt(n)", "Dasselbe von Hand"],
+      ["BinomCI(x = 21, n = 60, method = \"wilson\")", "KI für einen Anteil"],
+      ["BinomCIn(p = 0.5, width = 0.06)", "Benötigtes n für eine KI-Breite"],
+      ["t.test(x)$conf.int", "KI aus dem t-Test"]
+    ]
+  },
+  {
+    "block": 6,
+    "title": "Einfache lineare Regression",
+    "items": [
+      ["fit <- lm(y ~ x, data = d)", "Modell schätzen"],
+      ["summary(fit)", "Koeffizienten, p-Werte, R²"],
+      ["coef(fit); confint(fit)", "Koeffizienten, Konfidenzintervalle"],
+      ["predict(fit, newdata = data.frame(x = 5))", "Vorhersage"],
+      ["predict(fit, newdata = ..., interval = \"prediction\")", "Vorhersageintervall"],
+      ["plot(y ~ x, data = d); abline(fit)", "Streudiagramm mit Gerade"],
+      ["plot(fit, which = 1:2)", "Residuen-Plots"]
+    ]
+  },
+  {
+    "block": 7,
+    "title": "Multiple lineare Regression",
+    "items": [
+      ["lm(preis ~ wandflaeche + typ, data = d)", "Mehrere Prädiktoren"],
+      ["d$typ <- factor(d$typ)", "Kategoriale Variable als Faktor"],
+      ["lm(y ~ x1 * x2, data = d)", "Interaktion"],
+      ["lm(log(y) ~ x, data = d)", "Transformation"],
+      ["summary(fit)$adj.r.squared; AIC(fit)", "Gütekriterien"],
+      ["anova(fit1, fit2)", "Modellvergleich"],
+      ["DescTools::VIF(fit)", "Multikollinearität (nur RStudio)"]
+    ]
+  }
+]

@@ -1,0 +1,362 @@
+{
+  "id": 3,
+  "title": "Grundlagen Signifikanztests",
+  "intro": "Ein Signifikanztest prüft, ob eine Beobachtung noch durch Zufall erklärbar ist. In diesem Block lernst du das Prinzip am **Binomialtest** kennen: Hypothesen formulieren, Annahme- und Ablehnungsbereich bestimmen, den p-Wert berechnen und das Resultat inhaltlich interpretieren.",
+  "goals": [
+    "Wahrscheinlichkeiten der Binomialverteilung mit dbinom(), pbinom() und qbinom() berechnen",
+    "Ein Hypothesenpaar H₀ / Hₐ korrekt formulieren und die Testseite begründen",
+    "Annahme- und Ablehnungsbereich für ein Signifikanzniveau α angeben",
+    "Den p-Wert mit binom.test() berechnen und korrekt interpretieren",
+    "Fehler 1. und 2. Art erklären",
+    "Statistische Signifikanz von praktischer Relevanz unterscheiden"
+  ],
+  "theory": [
+    {
+      "title": "1. Die Binomialverteilung in R",
+      "body": "Zählt man bei **n** unabhängigen Versuchen die Erfolge, und jeder Versuch hat die gleiche Erfolgswahrscheinlichkeit **p**, dann ist die Anzahl Erfolge X binomialverteilt: X ~ B(n, p).\n\nR folgt bei allen Verteilungen derselben Namenslogik:\n\n- `dbinom(k, size, prob)` gibt P(X = k)\n- `pbinom(k, size, prob)` gibt P(X ≤ k), die kumulierte Wahrscheinlichkeit\n- `qbinom(q, size, prob)` gibt das Quantil, also das kleinste k mit P(X ≤ k) ≥ q\n- `rbinom(anzahl, size, prob)` zieht Zufallszahlen\n\nPraktische Umformungen:\n\n- P(X > k) = `1 - pbinom(k, n, p)`\n- P(X ≥ k) = `1 - pbinom(k - 1, n, p)`\n- P(a ≤ X ≤ b) = `pbinom(b, n, p) - pbinom(a - 1, n, p)`\n\nErwartungswert: E(X) = n · p. Standardabweichung: √(n · p · (1 − p)).",
+      "code": "# P(X = 3) für X ~ B(8, 0.25)\ndbinom(3, size = 8, prob = 0.25)\n\n# Ganze Verteilung als Balkendiagramm\nbarplot(dbinom(0:8, 8, 0.25), names.arg = 0:8,\n        col = \"steelblue\", main = \"B(8, 0.25)\")"
+    },
+    {
+      "title": "2. Null- und Alternativhypothese",
+      "body": "Ein Test beginnt immer mit einem Hypothesenpaar:\n\n- **H₀ (Nullhypothese)**: die «langweilige» Annahme, dass nichts Besonderes los ist. Zum Beispiel: der Würfel ist fair, die Sommelière rät nur.\n- **Hₐ (Alternativhypothese)**: das, was man eigentlich zeigen möchte. Zum Beispiel: die Sommelière erkennt die Weinregion besser als zufällig.\n\nMan nimmt H₀ an und rechnet aus, wie die Daten dann aussehen würden. Nur wenn die Beobachtung unter H₀ sehr unwahrscheinlich ist, verwirft man H₀ und nimmt Hₐ an.\n\n**Einseitig oder zweiseitig?**\n\n- Rechtsseitig: H₀: p ≤ p₀, Hₐ: p > p₀ (z.B. «wirkt die neue Kampagne *besser*?») → `alternative = \"greater\"`\n- Linksseitig: H₀: p ≥ p₀, Hₐ: p < p₀ (z.B. «klicken *weniger* auf Phishing-Links?») → `alternative = \"less\"`\n- Zweiseitig: H₀: p = p₀, Hₐ: p ≠ p₀ (z.B. «ist der Würfel *nicht* fair?») → `alternative = \"two.sided\"`\n\nDie Richtung ergibt sich aus der Fragestellung, nicht aus den Daten."
+    },
+    {
+      "title": "3. Annahme- und Ablehnungsbereich",
+      "body": "Beispiel Sommelière: Sie bekommt 12 Weinproben aus je 5 Regionen. Rät sie blind, trifft sie jede Probe mit p = 0.2. Unter H₀ gilt also X ~ B(12, 0.2).\n\nDas **Signifikanzniveau α** (meist 5 %) ist die Wahrscheinlichkeit, die man dem Ablehnungsbereich höchstens zugesteht. Für einen rechtsseitigen Test sucht man das 95%-Quantil:\n\n`qbinom(0.95, 12, 0.2)` ergibt 5.\n\nDer **Annahmebereich** ist also 0 bis 5, der **Ablehnungsbereich** 6 bis 12. Erkennt sie 6 oder mehr Proben, verwirft man H₀. Kontrolle: P(X ≥ 6) = `1 - pbinom(5, 12, 0.2)` = 0.0194 < 5 %.\n\nBeim zweiseitigen Test teilt man α auf beide Seiten auf, je α/2 = 2.5 %. Die Grenzen sind dann ungefähr `qbinom(0.025, n, p)` und `qbinom(0.975, n, p)`.",
+      "code": "n <- 12; p <- 0.2\ngrenze <- qbinom(0.95, n, p)\ngrenze\n\nfarben <- ifelse(0:n > grenze, \"firebrick\", \"steelblue\")\nbarplot(dbinom(0:n, n, p), names.arg = 0:n, col = farben,\n        main = \"B(12, 0.2): Annahme- (blau) und Ablehnungsbereich (rot)\")"
+    },
+    {
+      "title": "4. Der p-Wert",
+      "body": "Der **p-Wert** ist die Wahrscheinlichkeit, unter H₀ das beobachtete Resultat **oder ein noch extremeres** zu erhalten.\n\nBeispiel Ameisenprognose: Martin Horat prognostiziert 30 Winter und liegt 18-mal richtig. H₀: p ≤ 0.5 (er rät). Der p-Wert ist P(X ≥ 18) = `1 - pbinom(17, 30, 0.5)` = 0.1807.\n\n**Entscheid:**\n\n- p ≤ α: H₀ wird verworfen, das Resultat ist **signifikant**.\n- p > α: H₀ kann **nicht** verworfen werden.\n\n**Was der p-Wert nicht ist:** Er ist nicht die Wahrscheinlichkeit, dass H₀ stimmt. Und ein nicht signifikantes Resultat beweist nicht, dass H₀ wahr ist. Es heisst nur, dass die Daten nicht genug gegen H₀ sprechen."
+    },
+    {
+      "title": "5. Fehler 1. und 2. Art",
+      "body": "Ein Testentscheid kann auf zwei Arten falsch sein:\n\n| | H₀ ist wahr | H₀ ist falsch |\n|---|---|---|\n| H₀ verworfen | **Fehler 1. Art (α)** | richtig |\n| H₀ beibehalten | richtig | **Fehler 2. Art (β)** |\n\n- **Fehler 1. Art**: Man verwirft H₀, obwohl H₀ stimmt. Man «sieht» einen Effekt, der nicht da ist. Seine Wahrscheinlichkeit ist höchstens α, das man vorher festlegt.\n- **Fehler 2. Art**: Man behält H₀, obwohl Hₐ stimmt. Man übersieht einen echten Effekt.\n\nWählt man α kleiner (z.B. 1 % statt 5 %), wird der Ablehnungsbereich kleiner. Dadurch sinkt das Risiko für einen Fehler 1. Art, aber das Risiko für einen Fehler 2. Art steigt."
+    },
+    {
+      "title": "6. Der Binomialtest mit binom.test()",
+      "body": "`binom.test(x, n, p, alternative)` erledigt alles in einem Schritt:\n\n- `x`: beobachtete Anzahl Erfolge\n- `n`: Anzahl Versuche\n- `p`: Erfolgswahrscheinlichkeit unter H₀\n- `alternative`: `\"two.sided\"` (Standard), `\"less\"` oder `\"greater\"`\n\nIn der Ausgabe findest du:\n\n- `number of successes` und `number of trials`: x und n\n- `p-value`: der p-Wert\n- `alternative hypothesis`: welche Hₐ getestet wurde\n- `95 percent confidence interval`: Konfidenzintervall für den wahren Anteil\n- `probability of success`: der beobachtete Anteil x / n\n\nEinzelne Werte holst du mit `$` heraus, z.B. `erg$p.value` oder `erg$conf.int`.",
+      "code": "# Würfel: 21 Sechsen in 60 Würfen. Fällt die 6 zu oft?\nerg <- binom.test(x = 21, n = 60, p = 1/6, alternative = \"greater\")\nerg\n\nerg$p.value\n\n# Gleicher p-Wert von Hand: P(X >= 21)\n1 - pbinom(20, size = 60, prob = 1/6)"
+    },
+    {
+      "title": "7. Signifikanz ist nicht gleich Relevanz",
+      "body": "Bei sehr grossen Stichproben werden auch winzige Abweichungen signifikant. Beispiel Marktbearbeitung: Die Abschlussquote steigt von 0.7 % auf 1.5 %. Bei n = 12'041 ist das hoch signifikant.\n\nOb der Effekt **praktisch relevant** ist, beantwortet der Test nicht. Dazu schaut man die Grösse des Effekts an, zum Beispiel den beobachteten Anteil oder das Konfidenzintervall, und beurteilt sie inhaltlich (Kosten, Nutzen).\n\nUmgekehrt kann bei kleinem n ein wichtiger Effekt nicht signifikant sein, weil der Test zu wenig Daten hat (Fehler 2. Art)."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "b3-code-dbinom",
+      "type": "code",
+      "title": "Punktwahrscheinlichkeit",
+      "prompt": "Berechne P(X = 3) für X ~ B(8, 0.25).",
+      "starter": "",
+      "solution": "dbinom(3, size = 8, prob = 0.25)",
+      "hint": "Die Funktion für P(X = k) beginnt mit d."
+    },
+    {
+      "id": "b3-code-pbinom-le",
+      "type": "code",
+      "title": "Kumulierte Wahrscheinlichkeit",
+      "prompt": "X ~ B(10, 0.4). Berechne P(X ≤ 3).",
+      "starter": "",
+      "solution": "pbinom(3, size = 10, prob = 0.4)",
+      "hint": "pbinom(k, n, p) gibt P(X ≤ k)."
+    },
+    {
+      "id": "b3-code-pbinom-gt",
+      "type": "code",
+      "title": "Gegenwahrscheinlichkeit",
+      "prompt": "X ~ B(10, 0.4). Berechne P(X > 3).",
+      "starter": "",
+      "solution": "1 - pbinom(3, size = 10, prob = 0.4)",
+      "hint": "P(X > 3) = 1 − P(X ≤ 3)."
+    },
+    {
+      "id": "b3-code-pbinom-range",
+      "type": "code",
+      "title": "Wahrscheinlichkeit für einen Bereich",
+      "prompt": "X ~ B(10, 0.4). Berechne P(2 ≤ X ≤ 5).",
+      "starter": "",
+      "solution": "pbinom(5, 10, 0.4) - pbinom(1, 10, 0.4)",
+      "hint": "P(X ≤ 5) minus P(X ≤ 1). Achtung: die 2 soll noch dazugehören."
+    },
+    {
+      "id": "b3-code-sd",
+      "type": "code",
+      "title": "Standardabweichung",
+      "prompt": "X ~ B(n = 200, p = 0.07). Berechne die Standardabweichung von X. (Der Erwartungswert ist 200 · 0.07 = 14.)",
+      "starter": "n <- 200\np <- 0.07\n",
+      "solution": "n <- 200\np <- 0.07\nsqrt(n * p * (1 - p))",
+      "hint": "SD = √(n · p · (1 − p)), in R mit sqrt()."
+    },
+    {
+      "id": "b3-code-qbinom",
+      "type": "code",
+      "title": "Grenze des Annahmebereichs",
+      "prompt": "Sommelière: X ~ B(12, 0.2) unter H₀, rechtsseitiger Test mit α = 5 %. Berechne das 95%-Quantil, also die obere Grenze des Annahmebereichs.",
+      "starter": "",
+      "solution": "qbinom(0.95, size = 12, prob = 0.2)",
+      "hint": "Quantile liefert die q-Funktion."
+    },
+    {
+      "id": "b3-num-ablehnung",
+      "type": "numeric",
+      "title": "Ab wann wird H₀ verworfen?",
+      "prompt": "Bei der Sommelière ist `qbinom(0.95, 12, 0.2)` = 5. Ab wie vielen richtig erkannten Proben wird H₀ verworfen?",
+      "answer": 6,
+      "tolerance": 0,
+      "explanation": "Der Annahmebereich geht bis und mit 5. Der Ablehnungsbereich beginnt bei 6. P(X ≥ 6) = 0.0194 liegt unter 5 %."
+    },
+    {
+      "id": "b3-code-ameise",
+      "type": "code",
+      "title": "p-Wert von Hand",
+      "prompt": "Martin liegt in 30 Wintern 18-mal richtig. H₀: p ≤ 0.5. Berechne den p-Wert P(X ≥ 18) mit pbinom(), ohne binom.test().",
+      "starter": "",
+      "solution": "1 - pbinom(17, size = 30, prob = 0.5)",
+      "hint": "P(X ≥ 18) = 1 − P(X ≤ 17)."
+    },
+    {
+      "id": "b3-code-wuerfel",
+      "type": "code",
+      "title": "Binomialtest: Würfel",
+      "prompt": "Ein Würfel zeigt bei 60 Würfen 21-mal eine Sechs. Teste rechtsseitig, ob die Sechs zu oft fällt (H₀: p ≤ 1/6). Führe binom.test() aus.",
+      "starter": "",
+      "solution": "binom.test(x = 21, n = 60, p = 1/6, alternative = \"greater\")",
+      "check": ".res$p.value",
+      "hint": "binom.test(x = ..., n = ..., p = ..., alternative = \"greater\")"
+    },
+    {
+      "id": "b3-code-roulette",
+      "type": "code",
+      "title": "Binomialtest: Roulette",
+      "prompt": "Beim Roulette gewinnt man mit p = 18/37 auf Rot. In 50 Spielen gab es 16 Gewinne. Teste zweiseitig, ob das Roulette fair ist, und gib nur den p-Wert aus.",
+      "starter": "erg <- binom.test(...)\nerg$p.value",
+      "solution": "erg <- binom.test(x = 16, n = 50, p = 18/37, alternative = \"two.sided\")\nerg$p.value",
+      "hint": "Zweiseitig ist der Standard. Mit erg$p.value holst du den p-Wert heraus."
+    },
+    {
+      "id": "b3-code-phishing",
+      "type": "code",
+      "title": "Binomialtest: Phishing-Mails",
+      "prompt": "Früher klickten 31 % der Mitarbeitenden auf Phishing-Links. Nach einer neuen Weisung gab es bei 200 Test-Mails 41 Klicks. Teste, ob die Klickrate gesunken ist. Gib den p-Wert aus.",
+      "starter": "",
+      "solution": "binom.test(x = 41, n = 200, p = 0.31, alternative = \"less\")$p.value",
+      "hint": "Gesunken heisst Hₐ: p < 0.31, also alternative = \"less\"."
+    },
+    {
+      "id": "b3-code-marketing",
+      "type": "code",
+      "title": "Binomialtest: Marktbearbeitung",
+      "prompt": "Bisher führten 0.7 % der Kampagnen-Kontakte zu einem Abschluss. Mit dem neuen Ansatz schliessen 183 von 12'041 Kunden ab. Teste einseitig, ob der Ansatz besser ist, und gib den p-Wert aus.",
+      "starter": "",
+      "solution": "binom.test(x = 183, n = 12041, p = 0.007, alternative = \"greater\")$p.value",
+      "hint": "Besser heisst Hₐ: p > 0.007. Schreib 12041 ohne Apostroph."
+    },
+    {
+      "id": "b3-out-pwert",
+      "type": "output",
+      "title": "Output lesen: p-Wert",
+      "code": "binom.test(x = 21, n = 60, p = 1/6, alternative = \"greater\")",
+      "prompt": "Welche Zahl ist der p-Wert?",
+      "options": [
+        "0.0004523",
+        "0.35",
+        "0.2479131",
+        "0.1666667"
+      ],
+      "answer": 0,
+      "explanation": "Der p-Wert steht in der Zeile `p-value = 0.0004523`. 0.35 ist der beobachtete Anteil 21/60, 0.1667 ist p₀ = 1/6, 0.2479 die untere Grenze des Konfidenzintervalls.",
+      "output": "\n\tExact binomial test\n\ndata:  21 and 60\nnumber of successes = 21, number of trials = 60, p-value = 0.0004523\nalternative hypothesis: true probability of success is greater than 0.1666667\n95 percent confidence interval:\n 0.2479131 1.0000000\nsample estimates:\nprobability of success \n                  0.35 \n"
+    },
+    {
+      "id": "b3-out-estimate",
+      "type": "output",
+      "title": "Output lesen: Schätzwert",
+      "code": "binom.test(x = 21, n = 60, p = 1/6, alternative = \"greater\")",
+      "prompt": "Was bedeutet die Zahl 0.35 unter `probability of success`?",
+      "options": [
+        "Der p-Wert des Tests",
+        "Der beobachtete Anteil Sechsen, 21 / 60",
+        "Die Wahrscheinlichkeit, dass der Würfel fair ist",
+        "Die Erfolgswahrscheinlichkeit unter H₀"
+      ],
+      "answer": 1,
+      "explanation": "Unter `sample estimates` steht der Schätzwert aus der Stichprobe: 21 / 60 = 0.35. Die Wahrscheinlichkeit unter H₀ (1/6) steht in der Zeile `alternative hypothesis`.",
+      "output": "\n\tExact binomial test\n\ndata:  21 and 60\nnumber of successes = 21, number of trials = 60, p-value = 0.0004523\nalternative hypothesis: true probability of success is greater than 0.1666667\n95 percent confidence interval:\n 0.2479131 1.0000000\nsample estimates:\nprobability of success \n                  0.35 \n"
+    },
+    {
+      "id": "b3-out-alternative",
+      "type": "output",
+      "title": "Output lesen: Testseite",
+      "code": "binom.test(x = 41, n = 200, p = 0.31, alternative = \"less\")",
+      "prompt": "Welches Hypothesenpaar wurde hier getestet?",
+      "options": [
+        "H₀: p = 0.31, Hₐ: p ≠ 0.31",
+        "H₀: p ≥ 0.31, Hₐ: p < 0.31",
+        "H₀: p ≤ 0.31, Hₐ: p > 0.31",
+        "H₀: p = 0.205, Hₐ: p ≠ 0.205"
+      ],
+      "answer": 1,
+      "explanation": "`true probability of success is less than 0.31` zeigt einen linksseitigen Test. Hₐ ist p < 0.31, H₀ das Gegenteil p ≥ 0.31.",
+      "output": "\n\tExact binomial test\n\ndata:  41 and 200\nnumber of successes = 41, number of trials = 200, p-value = 0.0005936\nalternative hypothesis: true probability of success is less than 0.31\n95 percent confidence interval:\n 0.0000000 0.2576167\nsample estimates:\nprobability of success \n                 0.205 \n"
+    },
+    {
+      "id": "b3-out-entscheid",
+      "type": "output",
+      "title": "Output lesen: Testentscheid",
+      "code": "binom.test(x = 41, n = 200, p = 0.31, alternative = \"less\")",
+      "prompt": "Wie lautet der Testentscheid bei α = 5 %?",
+      "options": [
+        "H₀ verwerfen: die Klickrate ist signifikant gesunken",
+        "H₀ beibehalten: keine signifikante Veränderung",
+        "H₀ verwerfen: die Klickrate ist signifikant gestiegen",
+        "Man kann es nicht sagen, weil das Konfidenzintervall bei 0 beginnt"
+      ],
+      "answer": 0,
+      "explanation": "Der p-Wert 0.0005936 ist kleiner als 0.05. H₀ wird verworfen. Die Klickrate (20.5 %) ist signifikant tiefer als 31 %.",
+      "output": "\n\tExact binomial test\n\ndata:  41 and 200\nnumber of successes = 41, number of trials = 200, p-value = 0.0005936\nalternative hypothesis: true probability of success is less than 0.31\n95 percent confidence interval:\n 0.0000000 0.2576167\nsample estimates:\nprobability of success \n                 0.205 \n"
+    },
+    {
+      "id": "b3-out-ki",
+      "type": "output",
+      "title": "Output lesen: Konfidenzintervall",
+      "code": "binom.test(x = 16, n = 50, p = 18/37)",
+      "prompt": "Das 95%-Konfidenzintervall ist [0.195, 0.467]. Was folgt daraus für den zweiseitigen Test mit p₀ = 18/37 ≈ 0.486?",
+      "options": [
+        "p₀ liegt im Intervall, also wird H₀ beibehalten",
+        "p₀ liegt nicht im Intervall, also wird H₀ verworfen",
+        "Das Intervall sagt nichts über den Test aus",
+        "Der Test ist nicht signifikant, weil 0.32 im Intervall liegt"
+      ],
+      "answer": 1,
+      "explanation": "0.486 liegt über der oberen Grenze 0.467. Das passt zum p-Wert von 0.0228 < 0.05: H₀ wird verworfen, das Roulette ist bei α = 5 % nicht fair.",
+      "output": "\n\tExact binomial test\n\ndata:  16 and 50\nnumber of successes = 16, number of trials = 50, p-value = 0.02278\nalternative hypothesis: true probability of success is not equal to 0.4864865\n95 percent confidence interval:\n 0.1952042 0.4669938\nsample estimates:\nprobability of success \n                  0.32 \n"
+    },
+    {
+      "id": "b3-mc-pwert",
+      "type": "mc",
+      "title": "Den p-Wert richtig deuten",
+      "prompt": "Ein Test ergibt p = 0.03. Welche Aussage ist korrekt?",
+      "options": [
+        "Die Wahrscheinlichkeit, dass H₀ stimmt, ist 3 %.",
+        "Wenn H₀ stimmt, beobachtet man ein so extremes oder extremeres Resultat mit 3 % Wahrscheinlichkeit.",
+        "Die Wahrscheinlichkeit, dass Hₐ stimmt, ist 97 %.",
+        "Das Resultat ist mit 97 % Sicherheit praktisch relevant."
+      ],
+      "answer": 1,
+      "explanation": "Der p-Wert wird unter der Annahme berechnet, dass H₀ stimmt. Er sagt nichts darüber, wie wahrscheinlich H₀ oder Hₐ selbst ist."
+    },
+    {
+      "id": "b3-mc-fehler1",
+      "type": "mc",
+      "title": "Fehler 1. Art",
+      "prompt": "Was ist ein Fehler 1. Art?",
+      "options": [
+        "H₀ wird verworfen, obwohl H₀ stimmt.",
+        "H₀ wird beibehalten, obwohl Hₐ stimmt.",
+        "Man rechnet mit dem falschen n.",
+        "Man wählt einen einseitigen statt einen zweiseitigen Test."
+      ],
+      "answer": 0,
+      "explanation": "Fehler 1. Art: Man glaubt an einen Effekt, der in Wirklichkeit nicht existiert. Seine Wahrscheinlichkeit ist höchstens α."
+    },
+    {
+      "id": "b3-mc-fehler2",
+      "type": "mc",
+      "title": "Fehler 2. Art im Alltag",
+      "prompt": "Ein Spamfilter testet H₀: «Mail ist kein Spam». Welcher Fall ist ein Fehler 2. Art?",
+      "options": [
+        "Eine normale Mail landet im Spam-Ordner.",
+        "Eine Spam-Mail landet im Posteingang.",
+        "Eine Spam-Mail landet im Spam-Ordner.",
+        "Eine normale Mail landet im Posteingang."
+      ],
+      "answer": 1,
+      "explanation": "Fehler 2. Art: H₀ wird beibehalten («kein Spam»), obwohl Hₐ stimmt (es ist Spam). Eine normale Mail im Spam-Ordner wäre ein Fehler 1. Art."
+    },
+    {
+      "id": "b3-mc-alpha",
+      "type": "mc",
+      "title": "Kleineres α",
+      "prompt": "Was passiert, wenn man α von 5 % auf 1 % senkt?",
+      "options": [
+        "Fehler 1. Art wird wahrscheinlicher, Fehler 2. Art seltener.",
+        "Beide Fehler werden seltener.",
+        "Fehler 1. Art wird seltener, Fehler 2. Art wahrscheinlicher.",
+        "Nichts, α beeinflusst nur die Darstellung."
+      ],
+      "answer": 2,
+      "explanation": "Mit kleinerem α wird der Ablehnungsbereich kleiner. Man verwirft H₀ seltener zu Unrecht, übersieht dafür aber öfter einen echten Effekt."
+    },
+    {
+      "id": "b3-mc-hypothese-phishing",
+      "type": "mc",
+      "title": "Hypothesen formulieren",
+      "prompt": "Phishing-Test: Früher 31 % Klicks. Man will zeigen, dass die neue Weisung wirkt. Welches Hypothesenpaar ist korrekt?",
+      "options": [
+        "H₀: p = 0.31, Hₐ: p ≠ 0.31",
+        "H₀: p ≤ 0.31, Hₐ: p > 0.31",
+        "H₀: p ≥ 0.31, Hₐ: p < 0.31",
+        "H₀: p < 0.31, Hₐ: p ≥ 0.31"
+      ],
+      "answer": 2,
+      "explanation": "Was man zeigen will (weniger Klicks), kommt in Hₐ. H₀ ist das Gegenteil inklusive Gleichheit: p ≥ 0.31."
+    },
+    {
+      "id": "b3-mc-testseite",
+      "type": "mc",
+      "title": "Testseite wählen",
+      "prompt": "Ein Online-Shop fragt: «Hat sich die Retourenquote von 12 % *verändert*, seit wir die Grössentabelle angepasst haben?» Welcher Test passt?",
+      "options": [
+        "Rechtsseitig",
+        "Linksseitig",
+        "Zweiseitig"
+      ],
+      "answer": 2,
+      "explanation": "«Verändert» lässt beide Richtungen offen. Darum zweiseitig: H₀: p = 0.12, Hₐ: p ≠ 0.12."
+    },
+    {
+      "id": "b3-mc-nichtsignifikant",
+      "type": "mc",
+      "title": "Nicht signifikant",
+      "prompt": "Die Risk-Abteilung schreibt: «Der Test ist nicht signifikant, also hat die Massnahme nichts gebracht.» Stimmt das?",
+      "options": [
+        "Ja, nicht signifikant heisst, dass kein Effekt existiert.",
+        "Nein. Man kann H₀ nur nicht verwerfen. Ein Effekt kann trotzdem bestehen, z.B. wenn n zu klein ist.",
+        "Ja, sofern α = 5 % gewählt wurde.",
+        "Nein, nicht signifikant heisst, dass Hₐ bewiesen ist."
+      ],
+      "answer": 1,
+      "explanation": "Ein nicht signifikantes Resultat beweist H₀ nicht. Es fehlen nur genügend Belege gegen H₀. Mit grösserem n könnte derselbe Effekt signifikant werden (Fehler 2. Art)."
+    },
+    {
+      "id": "b3-mc-relevanz",
+      "type": "mc",
+      "title": "Grosses n",
+      "prompt": "Bei n = 12'041 ist eine Steigerung der Abschlussquote von 0.7 % auf 1.5 % hoch signifikant. Was zeigt das?",
+      "options": [
+        "Bei grossem n werden schon kleine Effekte signifikant. Ob der Effekt relevant ist, muss man inhaltlich beurteilen.",
+        "Grosse Stichproben sind unzuverlässig.",
+        "Der p-Wert misst, wie gross der Effekt ist.",
+        "Bei grossem n braucht man keinen Test mehr."
+      ],
+      "answer": 0,
+      "explanation": "Signifikanz hängt stark von n ab. Der p-Wert sagt nichts über die Grösse oder Bedeutung eines Effekts."
+    },
+    {
+      "id": "b3-mc-ameise",
+      "type": "mc",
+      "title": "Testentscheid Ameisenprognose",
+      "prompt": "Martin liegt 18 von 30 Mal richtig, der p-Wert ist 0.1807. Was folgt bei α = 5 %?",
+      "options": [
+        "H₀ verwerfen: Martin kann Weihnachten vorhersagen.",
+        "H₀ kann nicht verworfen werden: seine Trefferquote unterscheidet sich nicht signifikant vom Raten.",
+        "H₀ ist bewiesen: Martin rät nur.",
+        "Der Test ist ungültig, weil 18 > 15."
+      ],
+      "answer": 1,
+      "explanation": "0.1807 > 0.05, also bleibt H₀ bestehen. Das beweist aber nicht, dass er nur rät."
+    }
+  ]
+}

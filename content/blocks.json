@@ -1,0 +1,51 @@
+[
+  {
+    "id": 1,
+    "title": "Empirische Verteilungen und Kennzahlen",
+    "date": "2026-10-01",
+    "topics": ["Häufigkeitstabellen und Histogramm", "Empirische Verteilungsfunktion", "Mittelwert, Median, Quantile, Streuung", "Boxplot", "Kennzahlen nach Gruppen"],
+    "ready": false
+  },
+  {
+    "id": 2,
+    "title": "Bivariate Datenanalyse",
+    "date": "2026-10-13",
+    "topics": ["Kreuztabellen und bedingte Häufigkeiten", "Relatives Risiko, Odds Ratio", "Cramér's V", "Korrelation nach Pearson und Spearman", "Grafiken"],
+    "ready": false
+  },
+  {
+    "id": 3,
+    "title": "Grundlagen Signifikanztests",
+    "date": "2026-10-22",
+    "topics": ["Binomialverteilung in R", "Null- und Alternativhypothese", "Annahme- und Ablehnungsbereich", "p-Wert", "Fehler 1. und 2. Art", "Binomialtest mit binom.test()"],
+    "ready": true
+  },
+  {
+    "id": 4,
+    "title": "t-Tests und Chi²-Tests",
+    "date": "2026-11-12",
+    "topics": ["Einstichproben-t-Test", "Gepaarter und ungepaarter t-Test", "Chi²-Anpassungstest", "Chi²-Unabhängigkeitstest", "Formelschreibweise"],
+    "ready": false
+  },
+  {
+    "id": 5,
+    "title": "Stichproben und Konfidenzintervalle",
+    "date": "2026-12-08",
+    "topics": ["Prinzip des Konfidenzintervalls (Simulation)", "KI für Mittelwerte", "KI für Anteile", "Benötigte Stichprobengrösse"],
+    "ready": false
+  },
+  {
+    "id": 6,
+    "title": "Einfache lineare Regression",
+    "date": "2026-12-15",
+    "topics": ["Koeffizienten schätzen mit lm()", "Bestimmtheitsmass R²", "Tests und KI der Koeffizienten", "Vorhersage mit predict()", "Residuenanalyse"],
+    "ready": false
+  },
+  {
+    "id": 7,
+    "title": "Multiple lineare Regression",
+    "date": "2027-01-05",
+    "topics": ["Kategoriale Prädiktoren", "Interaktionen und Transformationen", "Adjustiertes R², AIC, VIF", "Modellvoraussetzungen", "Modellvergleich"],
+    "ready": false
+  }
+]
