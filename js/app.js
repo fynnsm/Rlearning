@@ -63,7 +63,7 @@ function editor({ code = '', rows, runLabel = 'Ausführen', extraButtons = [] } 
   const lineCount = Math.max(2, code.split('\n').length + 1);
   const el = h(`
     <div class="editor">
-      <textarea spellcheck="false" autocapitalize="off" autocomplete="off" rows="${rows || Math.min(lineCount, 14)}"></textarea>
+      <textarea spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="# Dein R-Code" aria-label="R-Code" rows="${rows || Math.min(lineCount, 14)}"></textarea>
       <div class="editor-bar">
         <button class="btn primary run">${runLabel}</button>
         <span class="kbd-hint">Strg + Enter</span>
@@ -131,13 +131,14 @@ function feedback(el, ok, html) {
   fb.innerHTML = html;
 }
 
-function exerciseCard(ex, { onDone } = {}) {
+function exerciseCard(ex, { onDone, showBlock = false } = {}) {
   const solved = progress.isSolved(ex.id);
   const card = h(`
     <article class="card exercise" id="${ex.id}">
       <header>
         <span class="tag tag-${ex.type}">${TYPE_LABEL[ex.type]}</span>
         <h3>${inline(ex.title)}</h3>
+        ${showBlock && ex.block != null ? `<a class="block-pill" data-block="${ex.block}" href="#/block/${ex.block}">Block ${ex.block}</a>` : ''}
         <span class="solved" ${solved ? '' : 'hidden'} title="schon gelöst">✓</span>
       </header>
       <div class="prompt">${md(ex.prompt)}</div>
@@ -176,7 +177,7 @@ function exerciseCard(ex, { onDone } = {}) {
   }
 
   if (ex.type === 'output') {
-    body.appendChild(h(`<div class="r-output"><div class="r-call">&gt; ${esc(ex.code)}</div><pre>${esc(ex.output || '')}</pre></div>`));
+    body.appendChild(h(`<div class="r-output"><pre class="r-call">${esc(ex.code).split('\n').map((l, i) => `${i ? '+' : '&gt;'} ${l}`).join('\n')}</pre><pre>${esc(ex.output || '')}</pre></div>`));
   }
 
   if (ex.type === 'mc' || ex.type === 'output') {
@@ -193,7 +194,7 @@ function exerciseCard(ex, { onDone } = {}) {
         feedback(card, ok, `<strong>${ok ? 'Richtig!' : 'Leider falsch.'}</strong> ${inline(ex.explanation || '')}`);
         done(ok);
         const again = h('<button class="btn ghost small">Nochmals</button>');
-        again.addEventListener('click', () => card.replaceWith(exerciseCard(ex, { onDone })));
+        again.addEventListener('click', () => card.replaceWith(exerciseCard(ex, { onDone, showBlock })));
         card.querySelector('.feedback').appendChild(again);
       });
       list.appendChild(b);
@@ -241,10 +242,12 @@ async function pageHome() {
           <div class="hero-ring-label"><strong>${pctAll}%</strong><span>${solvedAll} von ${all.length} gelöst</span></div>
         </div>
       </div>
-      <h2 class="section-title">Blöcke <span class="muted">${ready.length} von ${blocks.length} verfügbar</span></h2>
+      <h2 class="section-title">Blöcke <span class="muted">${ready.length < blocks.length ? `${ready.length} von ${blocks.length} verfügbar` : `${all.length} Aufgaben`}</span></h2>
       <div class="grid blocks"></div>
     </section>`);
   const grid = el.querySelector('.blocks');
+  const today = new Date().toISOString().slice(0, 10);
+  const nextId = blocks.filter((b) => b.date && b.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0]?.id;
   for (const b of blocks) {
     const exs = all.filter((e) => e.block === b.id);
     const solved = exs.filter((e) => progress.isSolved(e.id)).length;
@@ -259,7 +262,7 @@ async function pageHome() {
             <span class="pct">${b.ready ? pct + '%' : ''}</span>
           </div>
         </div>
-        <div class="block-num">Block ${b.id} · ${date}</div>
+        <div class="block-num">Block ${b.id} · ${date}${b.id === nextId ? ' <span class="badge">Nächster Kurstag</span>' : ''}</div>
         <h2>${esc(b.title)}</h2>
         <ul>${b.topics.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
         <div class="status">${b.ready
@@ -284,7 +287,7 @@ async function pageBlock(id, tab = 'theorie') {
   const el = h(`
     <section data-block="${b.id}">
       <a href="#/" class="back">‹ Übersicht</a>
-      <div class="block-title" data-block="${b.id}">
+      <div class="block-title">
         <span class="block-icon big" aria-hidden="true">${b.id}</span>
         <div><div class="page-kicker">Block ${b.id}</div><h1>${esc(b.title)}</h1></div>
       </div>
@@ -297,22 +300,55 @@ async function pageBlock(id, tab = 'theorie') {
     </section>`);
   const body = el.querySelector('.tab-body');
 
+  const blocks = await loadBlocks();
+  const idx = blocks.findIndex((x) => x.id === b.id);
+  const prev = blocks.slice(0, idx).reverse().find((x) => x.ready);
+  const next = blocks.slice(idx + 1).find((x) => x.ready);
+
   if (tab === 'theorie') {
-    body.appendChild(h(`<div class="card goals"><h3>Nach diesem Block kannst du …</h3><ul>${b.goals.map((g) => `<li>${inline(g)}</li>`).join('')}</ul></div>`));
-    b.theory.forEach((t) => {
-      const card = h(`<article class="card theory"><h2>${esc(t.title)}</h2>${md(t.body)}</article>`);
+    // Inhaltsverzeichnis (Desktop: seitlich, mobil: oben)
+    const toc = h(`<nav class="toc" aria-label="Inhalt"><div class="toc-title">Inhalt</div><ol>${b.theory
+      .map((t, i) => `<li><button type="button" data-i="${i}">${esc(t.title.replace(/^\d+\.\s*/, ''))}</button></li>`)
+      .join('')}</ol></nav>`);
+    body.classList.add('with-toc');
+    body.appendChild(toc);
+    const col = h('<div class="theory-col"></div>');
+    body.appendChild(col);
+    col.appendChild(h(`<div class="card goals"><h3>Nach diesem Block kannst du …</h3><ul>${b.goals.map((g) => `<li>${inline(g)}</li>`).join('')}</ul></div>`));
+    const cards = b.theory.map((t, i) => {
+      const card = h(`<article class="card theory" data-i="${i}"><h2>${esc(t.title)}</h2>${md(t.body)}</article>`);
       if (t.code) {
         card.appendChild(h('<div class="try">Probier es aus:</div>'));
         card.appendChild(editor({ code: t.code }).el);
       }
-      body.appendChild(card);
+      col.appendChild(card);
+      return card;
     });
-    body.appendChild(h(`<a class="btn primary" href="#/block/${b.id}/uebungen">Weiter zu den Übungen</a>`));
+    col.appendChild(h(`<div class="next-step"><a class="btn primary" href="#/block/${b.id}/uebungen">Weiter zu den Übungen</a></div>`));
+    toc.addEventListener('click', (e) => {
+      const i = e.target.closest('button')?.dataset.i;
+      if (i != null) cards[i].scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    });
+    // aktiven Abschnitt im Inhaltsverzeichnis markieren
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) toc.querySelectorAll('button').forEach((bt) => bt.classList.toggle('active', bt.dataset.i === en.target.dataset.i));
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    cards.forEach((c) => spy.observe(c));
   } else {
     const types = ['alle', ...new Set(b.exercises.map((e) => e.type))];
     const filter = h(`<div class="filter">${types.map((t) => `<button data-t="${t}" class="${t === 'alle' ? 'active' : ''}">${t === 'alle' ? 'Alle' : TYPE_LABEL[t]}</button>`).join('')}</div>`);
     const list = h('<div class="exercises"></div>');
-    b.exercises.forEach((ex) => list.appendChild(exerciseCard(ex)));
+    const solvedCount = () => b.exercises.filter((e) => progress.isSolved(e.id)).length;
+    const summary = h('<div class="ex-summary"><div class="bar"><div></div></div><span class="small muted"></span></div>');
+    const updateSummary = () => {
+      const n = solvedCount();
+      summary.querySelector('.bar div').style.width = `${(n / b.exercises.length) * 100}%`;
+      summary.querySelector('span').textContent = `${n} von ${b.exercises.length} gelöst`;
+    };
+    updateSummary();
+    b.exercises.forEach((ex) => list.appendChild(exerciseCard(ex, { onDone: updateSummary })));
     filter.addEventListener('click', (e) => {
       const t = e.target.dataset.t;
       if (!t) return;
@@ -322,8 +358,9 @@ async function pageBlock(id, tab = 'theorie') {
         c.hidden = t !== 'alle' && ex.type !== t;
       });
     });
-    body.append(filter, list);
+    body.append(summary, filter, list);
   }
+  el.appendChild(h(`<nav class="pager">${prev ? `<a class="pager-link prev" href="#/block/${prev.id}" data-block="${prev.id}"><span class="small muted">Vorheriger Block</span><span>${prev.id}. ${esc(prev.title)}</span></a>` : '<span></span>'}${next ? `<a class="pager-link next" href="#/block/${next.id}" data-block="${next.id}"><span class="small muted">Nächster Block</span><span>${next.id}. ${esc(next.title)}</span></a>` : ''}</nav>`));
   return el;
 }
 
@@ -333,16 +370,16 @@ async function pageReview() {
   const el = h(`
     <section>
       <h1>Wiederholen</h1>
-      <p class="muted">Hier landen Aufgaben, die du falsch gelöst hast, und solche, die du länger nicht mehr gesehen hast. Je öfter du eine Aufgabe richtig löst, desto später kommt sie wieder.</p>
+      <p class="page-intro">Hier landen Aufgaben, die du falsch gelöst hast, und solche, die du länger nicht mehr gesehen hast. Je öfter du eine Aufgabe richtig löst, desto später kommt sie wieder.</p>
       <div class="exercises"></div>
     </section>`);
   const list = el.querySelector('.exercises');
   if (!due.length) {
     const fresh = shuffle(all.filter((e) => !progress.get(e.id))).slice(0, 5);
     list.appendChild(h(`<div class="card"><strong>Nichts fällig.</strong> ${fresh.length ? 'Hier sind ein paar Aufgaben, die du noch nicht gemacht hast:' : 'Du hast alle Aufgaben gemacht.'}</div>`));
-    fresh.forEach((ex) => list.appendChild(exerciseCard(ex)));
+    fresh.forEach((ex) => list.appendChild(exerciseCard(ex, { showBlock: true })));
   } else {
-    due.forEach((ex) => list.appendChild(exerciseCard(ex)));
+    due.forEach((ex) => list.appendChild(exerciseCard(ex, { showBlock: true })));
   }
   return el;
 }
@@ -352,7 +389,7 @@ async function pageWhichTest() {
   const el = h(`
     <section>
       <h1>Welcher Test passt?</h1>
-      <p class="muted">Lies die Situation und wähle den passenden Test. Hilfreiche Fragen: Ist die Zielgrösse ein Anteil, ein Mittelwert oder eine Kategorie? Wie viele Gruppen gibt es? Sind die Messungen gepaart?</p>
+      <p class="page-intro">Lies die Situation und wähle den passenden Test. Hilfreiche Fragen: Ist die Zielgrösse ein Anteil, ein Mittelwert oder eine Kategorie? Wie viele Gruppen gibt es? Sind die Messungen gepaart?</p>
       <div class="card trainer"></div>
       <div class="small muted score"></div>
     </section>`);
@@ -399,15 +436,15 @@ async function pageCheatsheet() {
   const el = h(`
     <section>
       <h1>Spickzettel</h1>
-      <p class="muted">Die wichtigsten R-Funktionen pro Block. Tipp für die Open-Book-Prüfung: Seite ausdrucken oder als PDF speichern.</p>
+      <p class="page-intro">Die wichtigsten R-Funktionen pro Block. Tipp für die Open-Book-Prüfung: Seite ausdrucken oder als PDF speichern.</p>
       <input type="search" class="search" placeholder="Suchen, z.B. t.test oder Quantil" aria-label="Spickzettel durchsuchen">
       <div class="sheet"></div>
     </section>`);
   const wrap = el.querySelector('.sheet');
   sheet.forEach((g) => {
     wrap.appendChild(h(`
-      <div class="card sheet-group">
-        <h2>${g.block != null ? `Block ${g.block}: ` : ''}${esc(g.title)}</h2>
+      <div class="card sheet-group" ${g.block != null ? `data-block="${g.block}"` : ''}>
+        <h2>${g.block != null ? `<span class="block-icon small" aria-hidden="true">${g.block}</span>` : ''}<span>${g.block != null ? `Block ${g.block}: ` : ''}${esc(g.title)}</span></h2>
         <table>${g.items.map(([code, desc]) => `<tr><td><code>${esc(code)}</code></td><td>${esc(desc)}</td></tr>`).join('')}</table>
       </div>`));
   });
@@ -430,7 +467,7 @@ async function pageConsole() {
   const el = h(`
     <section>
       <h1>R-Konsole</h1>
-      <p class="muted">Freies Ausprobieren. Variablen bleiben erhalten, bis du die Seite neu lädst. Hinweis: DescTools läuft im Browser nicht. <code>MeanCI</code>, <code>BinomCI</code>, <code>BinomCIn</code>, <code>CramerV</code> und <code>Freq</code> sind als einfache Nachbauten vorhanden.</p>
+      <p class="page-intro">Freies Ausprobieren. Variablen bleiben erhalten, bis du die Seite neu lädst. Hinweis: DescTools läuft im Browser nicht. <code>MeanCI</code>, <code>BinomCI</code>, <code>BinomCIn</code>, <code>CramerV</code> und <code>Freq</code> sind als einfache Nachbauten vorhanden.</p>
     </section>`);
   el.appendChild(editor({ code: '# Dein Code\nx <- rbinom(100, size = 10, prob = 0.3)\ntable(x)\nhist(x, breaks = -0.5:10.5, col = "steelblue")', rows: 12 }).el);
   return el;
@@ -545,7 +582,7 @@ async function route() {
     view = h(`<section><p>Inhalt konnte nicht geladen werden: ${esc(e.message)}</p></section>`);
   }
   app.replaceChildren(view);
-  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#/' + (parts[0] === 'block' ? '' : parts[0])));
+  document.querySelectorAll('.nav a, .top .icon-link').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#/' + (parts[0] === 'block' ? '' : parts[0])));
   window.scrollTo(0, 0);
 }
 
