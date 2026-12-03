@@ -229,6 +229,7 @@ async function pageHome() {
         <p>Theorie, Beispiele und Übungen zu allen sieben Blöcken des Kurses. Der R-Code läuft direkt hier im Browser, ohne Installation.</p>
         ${due ? `<a class="btn primary" href="#/wiederholen">${due} Aufgabe${due > 1 ? 'n' : ''} wiederholen</a>` : ''}
       </div>
+      <h2 class="section-title">Blöcke</h2>
       <div class="grid blocks"></div>
     </section>`);
   const grid = el.querySelector('.blocks');
@@ -237,15 +238,24 @@ async function pageHome() {
     const solved = exs.filter((e) => progress.isSolved(e.id)).length;
     const pct = exs.length ? Math.round((solved / exs.length) * 100) : 0;
     const date = new Date(b.date).toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' });
+    const C = 125.66; // Umfang des Rings (r = 20)
+    const ring = `
+        <div class="ring-wrap" aria-hidden="true">
+          <svg class="ring ${b.ready && pct ? '' : 'empty'}" viewBox="0 0 52 52" style="--off:${(C * (1 - pct / 100)).toFixed(2)}">
+            <circle class="track" cx="26" cy="26" r="20"/><circle class="value" cx="26" cy="26" r="20"/>
+          </svg>
+          <span class="pct">${b.ready ? pct + '%' : ''}</span>
+        </div>`;
     const card = h(`
-      <a class="card block-card ${b.ready ? '' : 'soon'}" ${b.ready ? `href="#/block/${b.id}"` : ''}>
+      <a class="card block-card ${b.ready ? '' : 'soon'}" ${b.ready ? `href="#/block/${b.id}"` : 'aria-disabled="true"'}>
         <div class="block-num">Block ${b.id}</div>
         <h2>${esc(b.title)}</h2>
-        <div class="muted small">${date}</div>
+        <div class="muted small date">${date}</div>
+        ${ring}
         <ul>${b.topics.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-        ${b.ready
-          ? `<div class="bar"><div style="width:${pct}%"></div></div><div class="small muted">${solved} von ${exs.length} Aufgaben gelöst</div>`
-          : '<div class="small muted">Inhalte folgen</div>'}
+        <div class="status">${b.ready
+          ? `<strong>${solved} von ${exs.length}</strong> Aufgaben gelöst`
+          : 'Inhalte folgen'}</div>
       </a>`);
     grid.appendChild(card);
   }
@@ -258,8 +268,9 @@ async function pageBlock(id, tab = 'theorie') {
   const b = await loadBlock(id);
   const el = h(`
     <section>
-      <a href="#/" class="back">← Übersicht</a>
-      <h1><span class="muted">Block ${b.id}</span> ${esc(b.title)}</h1>
+      <a href="#/" class="back">‹ Übersicht</a>
+      <div class="page-kicker">Block ${b.id}</div>
+      <h1>${esc(b.title)}</h1>
       <div class="intro">${md(b.intro)}</div>
       <nav class="tabs">
         <a href="#/block/${b.id}/theorie" class="${tab === 'theorie' ? 'active' : ''}">Theorie</a>
@@ -279,7 +290,7 @@ async function pageBlock(id, tab = 'theorie') {
       }
       body.appendChild(card);
     });
-    body.appendChild(h(`<a class="btn primary" href="#/block/${b.id}/uebungen">Weiter zu den Übungen →</a>`));
+    body.appendChild(h(`<a class="btn primary" href="#/block/${b.id}/uebungen">Weiter zu den Übungen</a>`));
   } else {
     const types = ['alle', ...new Set(b.exercises.map((e) => e.type))];
     const filter = h(`<div class="filter">${types.map((t) => `<button data-t="${t}" class="${t === 'alle' ? 'active' : ''}">${t === 'alle' ? 'Alle' : TYPE_LABEL[t]}</button>`).join('')}</div>`);
@@ -354,7 +365,7 @@ async function pageWhichTest() {
         fb.hidden = false;
         fb.className = 'feedback ' + (ok ? 'ok' : 'bad');
         fb.innerHTML = `<strong>${ok ? 'Richtig!' : `Leider falsch, gesucht war: ${esc(correct.label)}.`}</strong> ${inline(sc.explanation)}<div class="r-hint">In R: <code>${esc(correct.r)}</code></div>`;
-        const nb = h('<button class="btn primary">Nächste Situation →</button>');
+        const nb = h('<button class="btn primary">Nächste Situation</button>');
         nb.addEventListener('click', next);
         fb.appendChild(nb);
         scoreEl.textContent = `${right} von ${total} richtig in dieser Runde`;
@@ -424,7 +435,7 @@ async function route() {
     view = h(`<section><p>Inhalt konnte nicht geladen werden: ${esc(e.message)}</p></section>`);
   }
   app.replaceChildren(view);
-  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#/' + parts[0]));
+  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#/' + (parts[0] === 'block' ? '' : parts[0])));
   window.scrollTo(0, 0);
 }
 
